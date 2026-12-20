@@ -1,0 +1,26 @@
+{
+  "name": "nest-live",
+  "version": "0.1.0",
+  "description": "Bridge Google Nest Hub 2 to Gemini Live API via Google Meet with interactive visual canvas, talking avatar, and Nano Banana Lite image generation",
+  "type": "module",
+  "scripts": {
+    "login": "tsx src/login.ts",
+    "start": "tsx src/index.ts",
+    "stage": "tsx src/index.ts --stage-only",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@google/genai": "^1.0.0",
+    "dotenv": "^16.4.7",
+    "express": "^5.1.0",
+    "playwright": "^1.51.0",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.13.0",
+    "@types/ws": "^8.18.0",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2"
+  }
+}

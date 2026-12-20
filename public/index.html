@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Nest Live · Gemini Live Stage & Call Monitor</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: 'PingFang TC', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+      }
+      body {
+        margin: 0;
+        background: #020617;
+        color: #f8fafc;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 18px;
+        gap: 14px;
+        box-sizing: border-box;
+      }
+      header {
+        width: 100%;
+        max-width: 1024px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      h1 {
+        font-size: 18px;
+        margin: 0;
+        color: #e2e8f0;
+      }
+      .badge {
+        font-size: 13px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        background: #1e293b;
+        border: 1px solid #334155;
+      }
+      .stage-wrap {
+        width: 100%;
+        max-width: 1024px;
+        aspect-ratio: 1024 / 600;
+        border-radius: 16px;
+        overflow: hidden;
+        border: 2px solid #334155;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+        background: #0f172a;
+      }
+      canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .panel {
+        width: 100%;
+        max-width: 1024px;
+        background: #0f172a;
+        border: 1px solid #1e293b;
+        border-radius: 14px;
+        padding: 14px 16px;
+        box-sizing: border-box;
+      }
+      .panel h2 {
+        margin: 0 0 10px;
+        font-size: 15px;
+        color: #94a3b8;
+        font-weight: 600;
+      }
+      .call-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+      }
+      .call-table th,
+      .call-table td {
+        text-align: left;
+        padding: 10px 8px;
+        border-bottom: 1px solid #1e293b;
+      }
+      .call-table th {
+        color: #94a3b8;
+        font-weight: 600;
+        font-size: 12px;
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 600;
+        background: #1e293b;
+      }
+      .pill.ok {
+        background: rgba(16, 185, 129, 0.18);
+        color: #34d399;
+      }
+      .pill.speaking {
+        background: rgba(56, 189, 248, 0.2);
+        color: #38bdf8;
+      }
+      .pill.warn {
+        background: rgba(245, 158, 11, 0.18);
+        color: #fbbf24;
+      }
+      .meter-wrap {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .meter-bg {
+        flex: 1;
+        min-width: 120px;
+        height: 12px;
+        background: #1e293b;
+        border-radius: 999px;
+        overflow: hidden;
+      }
+      .meter-fill {
+        height: 100%;
+        width: 0%;
+        border-radius: 999px;
+        transition: width 80ms linear;
+      }
+      .meter-fill.mic {
+        background: linear-gradient(90deg, #22c55e, #eab308, #ef4444);
+      }
+      .meter-fill.ai {
+        background: linear-gradient(90deg, #38bdf8, #818cf8);
+      }
+      .meter-num {
+        width: 44px;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        font-size: 12px;
+        color: #cbd5e1;
+      }
+      .log-list {
+        max-height: 210px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        font-size: 13px;
+      }
+      .log-row {
+        display: flex;
+        gap: 8px;
+        padding: 6px 10px;
+        border-radius: 8px;
+        background: #111827;
+        align-items: baseline;
+      }
+      .log-time {
+        color: #64748b;
+        font-family: ui-monospace, SFMono-Regular, monospace;
+        font-size: 12px;
+        flex-shrink: 0;
+      }
+      .log-tag {
+        font-weight: 700;
+        flex-shrink: 0;
+        min-width: 68px;
+      }
+      .log-tag.user { color: #34d399; }
+      .log-tag.gemini { color: #38bdf8; }
+      .log-tag.tool { color: #fbbf24; }
+      .log-tag.system { color: #94a3b8; }
+      .controls {
+        width: 100%;
+        max-width: 1024px;
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      button {
+        background: #2563eb;
+        color: white;
+        border: none;
+        border-radius: 10px;
+        padding: 10px 16px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button:hover {
+        filter: brightness(1.1);
+      }
+      button.secondary {
+        background: #1e293b;
+        border: 1px solid #334155;
+      }
+      button.danger {
+        background: #dc2626;
+      }
+      input[type='text'] {
+        flex: 1;
+        min-width: 240px;
+        background: #0f172a;
+        border: 1px solid #334155;
+        color: #f8fafc;
+        border-radius: 10px;
+        padding: 10px 14px;
+        font-size: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Nest Hub 2 × Gemini Live 即時畫面與通話監控 (1024×600)</h1>
+      <span id="connStatus" class="badge">連線中...</span>
+    </header>
+
+    <div class="stage-wrap">
+      <canvas id="stageCanvas" width="1024" height="600"></canvas>
+    </div>
+
+    <!-- 通話成員與麥克風音量即時清單 -->
+    <div class="panel">
+      <h2>📞 通話與麥克風即時狀態清單（一眼確認網頁有沒有聽到你的聲音）</h2>
+      <table class="call-table">
+        <thead>
+          <tr>
+            <th>來源 / 對象 ID</th>
+            <th>狀態</th>
+            <th>即時音量</th>
+            <th>音訊封包數</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td id="callerIdCell">尚無來電</td>
+            <td><span id="micStatusPill" class="pill">未連線</span></td>
+            <td>
+              <div class="meter-wrap">
+                <div class="meter-bg"><div id="micMeter" class="meter-fill mic"></div></div>
+                <span id="micVolText" class="meter-num">0%</span>
+              </div>
+            </td>
+            <td id="micPacketsCell">0</td>
+          </tr>
+          <tr>
+            <td>🤖 Gemini Live (AI 輸出到 Meet)</td>
+            <td><span id="aiStatusPill" class="pill">未連線</span></td>
+            <td>
+              <div class="meter-wrap">
+                <div class="meter-bg"><div id="aiMeter" class="meter-fill ai"></div></div>
+                <span id="aiVolText" class="meter-num">0%</span>
+              </div>
+            </td>
+            <td id="aiPacketsCell">0</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 即時對話與事件紀錄 -->
+    <div class="panel">
+      <h2>💬 即時對話與系統事件清單</h2>
+      <div id="logList" class="log-list">
+        <div class="log-row">
+          <span class="log-time">--:--:--</span>
+          <span class="log-tag system">系統</span>
+          <span>等待 Google Meet 來電或本機麥克風測試...</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button id="micBtn">🎙️ 啟動本機麥克風測試 (免開 Meet)</button>
+      <input id="textInput" type="text" placeholder="或直接輸入文字測試：例如「畫一個藍色圓形」或「幫我生一張太空貓咪」" />
+      <button id="sendTextBtn" class="secondary">送出文字</button>
+      <button id="clearBtn" class="secondary">清空畫面</button>
+    </div>
+
+    <script src="/stageRenderer.js"></script>
+    <script>
+      const canvas = document.getElementById('stageCanvas');
+      const connStatus = document.getElementById('connStatus');
+      const micBtn = document.getElementById('micBtn');
+      const textInput = document.getElementById('textInput');
+      const sendTextBtn = document.getElementById('sendTextBtn');
+      const clearBtn = document.getElementById('clearBtn');
+
+      const callerIdCell = document.getElementById('callerIdCell');
+      const micStatusPill = document.getElementById('micStatusPill');
+      const micMeter = document.getElementById('micMeter');
+      const micVolText = document.getElementById('micVolText');
+      const micPacketsCell = document.getElementById('micPacketsCell');
+
+      const aiStatusPill = document.getElementById('aiStatusPill');
+      const aiMeter = document.getElementById('aiMeter');
+      const aiVolText = document.getElementById('aiVolText');
+      const aiPacketsCell = document.getElementById('aiPacketsCell');
+      const logList = document.getElementById('logList');
+
+      const renderer = window.createNestStageRenderer(canvas);
+      renderer.start(false);
+
+      const wsProto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const ws = new WebSocket(`${wsProto}//${location.host}/ws/stage`);
+
+      let audioCtx = null;
+      let nextPlayTime = 0;
+      let activeSources = [];
+      let micActive = false;
+      let micStream = null;
+      let micProcessor = null;
+      let lastEntryId = 0;
+
+      function renderTelemetry(t) {
+        if (!t) return;
+        callerIdCell.textContent = `👤 ${t.callerId || '尚無來電'}`;
+
+        // Mic status
+        if (t.micStatus === 'active') {
+          micStatusPill.textContent = '🎤 收到人聲';
+          micStatusPill.className = 'pill ok';
+        } else if (t.micStatus === 'capturing') {
+          micStatusPill.textContent = '🎤 收音中（安靜）';
+          micStatusPill.className = 'pill warn';
+        } else {
+          micStatusPill.textContent = t.callState === 'connected' ? '⚠️ 尚未收到音軌' : '未連線';
+          micStatusPill.className = 'pill';
+        }
+        micMeter.style.width = `${t.micVolume || 0}%`;
+        micVolText.textContent = `${t.micVolume || 0}%`;
+        micPacketsCell.textContent = String(t.micPackets || 0);
+
+        // AI audio status
+        if (t.aiStatus === 'speaking') {
+          aiStatusPill.textContent = '🔊 正在輸出語音';
+          aiStatusPill.className = 'pill speaking';
+        } else if (t.aiStatus === 'ready') {
+          aiStatusPill.textContent = '✅ 已連線待命';
+          aiStatusPill.className = 'pill ok';
+        } else {
+          aiStatusPill.textContent = '未連線';
+          aiStatusPill.className = 'pill';
+        }
+        aiMeter.style.width = `${t.aiVolume || 0}%`;
+        aiVolText.textContent = `${t.aiVolume || 0}%`;
+        aiPacketsCell.textContent = String(t.aiPackets || 0);
+
+        // Conversation entries
+        const entries = t.entries || [];
+        const newestId = entries.length ? entries[entries.length - 1].id : 0;
+        if (entries.length > 0 && newestId !== lastEntryId) {
+          lastEntryId = newestId;
+          logList.innerHTML = '';
+          const labels = { user: '🗣️ 你', gemini: '🤖 Gemini', tool: '🎨 工具', system: '⚙️ 系統' };
+          for (const e of entries) {
+            const row = document.createElement('div');
+            row.className = 'log-row';
+            const timeEl = document.createElement('span');
+            timeEl.className = 'log-time';
+            timeEl.textContent = e.time;
+            const tagEl = document.createElement('span');
+            tagEl.className = `log-tag ${e.speaker}`;
+            tagEl.textContent = labels[e.speaker] || e.speaker;
+            const textEl = document.createElement('span');
+            textEl.textContent = e.text;
+            row.append(timeEl, tagEl, textEl);
+            logList.appendChild(row);
+          }
+          logList.scrollTop = logList.scrollHeight;
+        }
+      }
+
+      function ensurePlaybackCtx() {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 24000 });
+          nextPlayTime = audioCtx.currentTime;
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+      }
+
+      function flushPlayback() {
+        for (const src of activeSources) {
+          try {
+            src.stop();
+          } catch {}
+        }
+        activeSources = [];
+        if (audioCtx) nextPlayTime = audioCtx.currentTime;
+      }
+
+      function playPcm24k(base64) {
+        if (!micActive) return;
+        ensurePlaybackCtx();
+        const bin = atob(base64);
+        const samples = new Int16Array(bin.length / 2);
+        for (let i = 0; i < samples.length; i++) {
+          const lo = bin.charCodeAt(i * 2);
+          const hi = bin.charCodeAt(i * 2 + 1);
+          let val = (hi << 8) | lo;
+          if (val >= 0x8000) val -= 0x10000;
+          samples[i] = val;
+        }
+        const float32 = new Float32Array(samples.length);
+        for (let i = 0; i < samples.length; i++) float32[i] = samples[i] / 32768;
+
+        const buffer = audioCtx.createBuffer(1, float32.length, 24000);
+        buffer.copyToChannel(float32, 0);
+        const src = audioCtx.createBufferSource();
+        src.buffer = buffer;
+        src.connect(audioCtx.destination);
+        const startAt = Math.max(audioCtx.currentTime + 0.01, nextPlayTime);
+        src.start(startAt);
+        nextPlayTime = startAt + buffer.duration;
+        activeSources.push(src);
+        src.onended = () => {
+          activeSources = activeSources.filter((s) => s !== src);
+        };
+      }
+
+      ws.onopen = () => {
+        connStatus.textContent = '已連線到本機 Bridge';
+      };
+      ws.onclose = () => {
+        connStatus.textContent = '已斷線';
+      };
+      ws.onmessage = (ev) => {
+        const msg = JSON.parse(ev.data);
+        if (msg.type === 'stage') {
+          renderer.updateState(msg.state);
+        } else if (msg.type === 'telemetry') {
+          renderTelemetry(msg.telemetry);
+        } else if (msg.type === 'mouth') {
+          renderer.setMouthLevel(msg.level);
+        } else if (msg.type === 'audio') {
+          playPcm24k(msg.data);
+        } else if (msg.type === 'interrupted') {
+          flushPlayback();
+          renderer.setMouthLevel(0);
+        }
+      };
+
+      function downsampleTo16kPcmBase64(float32, inputSampleRate) {
+        const ratio = inputSampleRate / 16000;
+        const outLen = Math.floor(float32.length / ratio);
+        const pcm = new Int16Array(outLen);
+        for (let i = 0; i < outLen; i++) {
+          const sample = Math.max(-1, Math.min(1, float32[Math.floor(i * ratio)]));
+          pcm[i] = sample < 0 ? sample * 0x8000 : sample * 0x7fff;
+        }
+        const bytes = new Uint8Array(pcm.buffer);
+        let bin = '';
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin);
+      }
+
+      micBtn.addEventListener('click', async () => {
+        if (micActive) {
+          micActive = false;
+          micBtn.textContent = '🎙️ 啟動本機麥克風測試 (免開 Meet)';
+          micBtn.classList.remove('danger');
+          if (micProcessor) micProcessor.disconnect();
+          if (micStream) micStream.getTracks().forEach((t) => t.stop());
+          flushPlayback();
+          ws.send(JSON.stringify({ type: 'local_stop' }));
+          return;
+        }
+
+        try {
+          ensurePlaybackCtx();
+          micStream = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+          });
+          const capCtx = new (window.AudioContext || window.webkitAudioContext)();
+          const source = capCtx.createMediaStreamSource(micStream);
+          micProcessor = capCtx.createScriptProcessor(2048, 1, 1);
+          micProcessor.onaudioprocess = (e) => {
+            if (!micActive || ws.readyState !== WebSocket.OPEN) return;
+            const input = e.inputBuffer.getChannelData(0);
+            const b64 = downsampleTo16kPcmBase64(input, capCtx.sampleRate);
+            ws.send(JSON.stringify({ type: 'audio', data: b64 }));
+          };
+          source.connect(micProcessor);
+          micProcessor.connect(capCtx.destination);
+
+          micActive = true;
+          micBtn.textContent = '⏹️ 停止本機測試';
+          micBtn.classList.add('danger');
+          ws.send(JSON.stringify({ type: 'local_start' }));
+        } catch (err) {
+          alert('無法存取麥克風: ' + err.message);
+        }
+      });
+
+      function sendText() {
+        const text = textInput.value.trim();
+        if (!text || ws.readyState !== WebSocket.OPEN) return;
+        ws.send(JSON.stringify({ type: 'text', text }));
+        textInput.value = '';
+      }
+
+      sendTextBtn.addEventListener('click', sendText);
+      textInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') sendText();
+      });
+      clearBtn.addEventListener('click', () => {
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'clear' }));
+        }
+      });
+    </script>
+  </body>
+</html>

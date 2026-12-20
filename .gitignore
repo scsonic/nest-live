@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.env
+chrome-profile/
+generated-images/
+.DS_Store
