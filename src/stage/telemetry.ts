@@ -10,6 +10,7 @@ export interface ConversationEntry {
 export interface TelemetrySnapshot {
   callState: 'idle' | 'ringing' | 'connected';
   callerId: string;
+  participants: string[];
   micStatus: 'disconnected' | 'capturing' | 'active';
   micVolume: number; // 0..100
   micPackets: number;
@@ -22,7 +23,8 @@ export interface TelemetrySnapshot {
 export class TelemetryStore extends EventEmitter {
   private state: TelemetrySnapshot = {
     callState: 'idle',
-    callerId: '尚無來電',
+    callerId: 'No active call',
+    participants: [],
     micStatus: 'disconnected',
     micVolume: 0,
     micPackets: 0,
@@ -70,7 +72,8 @@ export class TelemetryStore extends EventEmitter {
     this.state.callState = callState;
     if (callerId) this.state.callerId = callerId;
     if (callState === 'idle') {
-      this.state.callerId = '尚無來電';
+      this.state.callerId = 'No active call';
+      this.state.participants = [];
       this.state.micStatus = 'disconnected';
       this.state.micVolume = 0;
       this.state.aiStatus = 'disconnected';
@@ -82,6 +85,16 @@ export class TelemetryStore extends EventEmitter {
   setCallerId(callerId: string): void {
     if (!callerId || callerId === this.state.callerId) return;
     this.state.callerId = callerId;
+    this.emitNow();
+  }
+
+  setParticipants(participants: string[]): void {
+    const key = participants.join('|');
+    if (key === this.state.participants.join('|')) return;
+    this.state.participants = participants;
+    if (participants.length > 0) {
+      this.state.callerId = participants.join(' · ');
+    }
     this.emitNow();
   }
 

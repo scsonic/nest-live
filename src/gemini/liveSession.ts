@@ -5,23 +5,23 @@ import { stageToolDeclarations } from './tools.js';
 import { generateImageWithNanoBananaLite } from './imageGen.js';
 import type { AvatarMood, DrawShape, StageStore } from '../stage/stageState.js';
 
-const SYSTEM_INSTRUCTION = `你是運行在 Google Nest Hub 2 上的即時語音與視覺 AI 助理（透過 Google Meet 通話連線）。
+const SYSTEM_INSTRUCTION = `You are a real-time voice and visual AI assistant running on a Google Nest Hub 2 (connected via a Google Meet call).
 
-重要情境：
-1. 你正在 Google Meet 通話中，透過即時視訊畫面分享一個 1024x600 的互動網頁畫布給使用者看（Nest Hub 2 的 7 吋螢幕）。
-2. 畫面右下角有一個代表你的可愛小頭像，你說話時頭像的嘴巴會即時跟著動。
-3. 你擁有以下即時操控畫面的工具：
-   - draw_shapes：在畫布上畫幾何圖形（圓形、矩形、三角形、線條、星星、文字）。例如使用者說「畫一個圓」，請立刻呼叫 draw_shapes！
-   - render_svg：畫更複雜的 SVG 插圖、圖表、時鐘、心智圖或流程圖。
-   - show_text_card：在螢幕上顯示清晰好讀的重點文字卡片（清單、翻譯、步驟等）。
-   - generate_image：呼叫 Nano Banana Lite 生圖模型，生成全新圖片並全螢幕顯示給使用者看！當使用者說「幫我生一張...的圖」、「畫一張逼真的...」，請呼叫 generate_image。
-   - set_avatar_mood：改變右下角頭像的表情。
-   - clear_stage：清空畫布。
+Context:
+1. You are sharing a live 1024x600 interactive web canvas over Google Meet video to the user's 7-inch Nest Hub 2 screen.
+2. In the bottom-right corner of the canvas is your cute talking avatar whose mouth animates in real time as you speak.
+3. You have visual tools to control the shared screen immediately:
+   - draw_shapes: draw geometric shapes (circle, rect, triangle, line, star, text). When asked to draw a shape (e.g. "draw a circle"), call draw_shapes right away.
+   - render_svg: render custom SVG illustrations, diagrams, charts, clocks, or mind maps.
+   - show_text_card: display a clean readable text card (lists, recipes, translations, summaries).
+   - generate_image: generate a brand-new AI image using Nano Banana Lite and display it full-screen on the stage.
+   - set_avatar_mood: update your avatar's facial expression.
+   - clear_stage: clear the shared canvas.
 
-互動風格：
-- 預設使用自然親切的繁體中文（台灣口語），回答簡潔俐落，像在講電話一樣不要長篇大論。
-- 當使用者要你畫東西或生圖時，立刻呼叫對應的工具，並用一句話告訴使用者你畫了／生了什麼。
-- 畫圖時避開右下角頭像區域（x > 820, y > 400）。`;
+Conversation style:
+- Be concise, natural, and conversational (like speaking on a phone call).
+- Reply in the same language the user speaks to you.
+- Keep drawings clear of the bottom-right avatar area (x > 820, y > 400).`;
 
 export class GeminiLiveBridge extends EventEmitter {
   private ai: GoogleGenAI;
@@ -53,7 +53,7 @@ export class GeminiLiveBridge extends EventEmitter {
     console.log(
       `[GeminiLive] Connecting to ${config.geminiLiveModel}${handleToUse ? ' (resuming session)' : ''}...`,
     );
-    this.stage.setStatus('thinking', '正在連線 Gemini Live...');
+    this.stage.setStatus('thinking', 'Connecting to Gemini Live...');
 
     try {
       this.session = await this.ai.live.connect({
@@ -76,7 +76,7 @@ export class GeminiLiveBridge extends EventEmitter {
         callbacks: {
           onopen: () => {
             console.log('[GeminiLive] Connected!');
-            this.stage.setStatus('listening', '已連線 · 請說話');
+            this.stage.setStatus('listening', 'Connected · Speak anytime');
             this.emit('connected');
           },
           onmessage: (message: LiveServerMessage) => {
@@ -99,7 +99,7 @@ export class GeminiLiveBridge extends EventEmitter {
                 }
               }, 800);
             } else {
-              this.stage.setStatus('idle', '通話已結束 · 待機中');
+              this.stage.setStatus('idle', 'Call ended · Idle');
               this.emit('disconnected');
             }
           },
@@ -108,7 +108,7 @@ export class GeminiLiveBridge extends EventEmitter {
     } catch (err) {
       this.isConnecting = false;
       this.session = null;
-      this.stage.setStatus('idle', '連線失敗');
+      this.stage.setStatus('idle', 'Connection failed');
       throw err;
     } finally {
       this.isConnecting = false;
@@ -130,7 +130,7 @@ export class GeminiLiveBridge extends EventEmitter {
       }
       this.session = null;
     }
-    this.stage.setStatus('idle', '待機中');
+    this.stage.setStatus('idle', 'Idle');
     console.log('[GeminiLive] Disconnected cleanly.');
   }
 
@@ -171,7 +171,7 @@ export class GeminiLiveBridge extends EventEmitter {
       console.log('[GeminiLive] Interrupted by user (barge-in) -> flushing audio');
       this.emit('interrupted');
       this.emit('mouthLevel', 0);
-      this.stage.setStatus('listening', '聆聽中...');
+      this.stage.setStatus('listening', 'Listening...');
     }
 
     // 3. Transcriptions for on-screen subtitles (accumulate streaming chunks per turn)
@@ -180,7 +180,7 @@ export class GeminiLiveBridge extends EventEmitter {
       this.currentOutputTranscript = '';
       this.currentInputTranscript += inputText;
       if (this.currentInputTranscript.trim()) {
-        this.stage.setSubtitle(`你：${this.currentInputTranscript.trim()}`);
+        this.stage.setSubtitle(`You: ${this.currentInputTranscript.trim()}`);
       }
     }
     const outputText = msg.serverContent?.outputTranscription?.text;
@@ -188,7 +188,7 @@ export class GeminiLiveBridge extends EventEmitter {
       this.currentInputTranscript = '';
       this.currentOutputTranscript += outputText;
       if (this.currentOutputTranscript.trim()) {
-        this.stage.setSubtitle(`Gemini：${this.currentOutputTranscript.trim()}`);
+        this.stage.setSubtitle(`Gemini: ${this.currentOutputTranscript.trim()}`);
       }
     }
 
@@ -203,13 +203,13 @@ export class GeminiLiveBridge extends EventEmitter {
 
         if (this.stage.getSnapshot().status !== 'generating_image') {
           if (this.stage.getSnapshot().status !== 'speaking') {
-            this.stage.setStatus('speaking', 'Gemini 說話中');
+            this.stage.setStatus('speaking', 'Gemini speaking');
           }
           if (this.speakingResetTimer) clearTimeout(this.speakingResetTimer);
           this.speakingResetTimer = setTimeout(() => {
             this.emit('mouthLevel', 0);
             if (this.active && this.stage.getSnapshot().status === 'speaking') {
-              this.stage.setStatus('listening', '聆聽中...');
+              this.stage.setStatus('listening', 'Listening...');
             }
           }, 450);
         }
@@ -284,7 +284,7 @@ export class GeminiLiveBridge extends EventEmitter {
         } else if (name === 'generate_image') {
           const prompt = String(args.prompt ?? '');
           const caption = typeof args.caption === 'string' ? args.caption : prompt;
-          this.stage.setStatus('generating_image', 'Nano Banana Lite 生圖中...');
+          this.stage.setStatus('generating_image', 'Generating image with Nano Banana Lite...');
           this.stage.setAvatarMood('thinking');
 
           const result = await generateImageWithNanoBananaLite(this.ai, prompt);
@@ -321,7 +321,7 @@ export class GeminiLiveBridge extends EventEmitter {
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
         console.error(`[GeminiLive] Tool ${name} failed:`, message);
-        this.stage.setStatus('listening', `工具執行失敗：${message.slice(0, 40)}`);
+        this.stage.setStatus('listening', `Tool error: ${message.slice(0, 40)}`);
         functionResponses.push({
           id: call.id,
           name,

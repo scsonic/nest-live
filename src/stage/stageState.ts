@@ -53,9 +53,9 @@ export class StageStore extends EventEmitter {
   private state: StageSnapshot = {
     version: 1,
     status: 'idle',
-    statusDetail: '待機中 · 等待連線',
+    statusDetail: 'Idle · Waiting for call',
     title: 'Gemini Live × Nest Hub',
-    subtitle: '說「畫一個圓」或「幫我生一張圖」試試看！',
+    subtitle: 'Say "draw a circle" or "generate an image of a cat in space"!',
     background: '#0f172a',
     shapes: [],
     svg: null,
@@ -118,7 +118,7 @@ export class StageStore extends EventEmitter {
       shapes: [],
       image: null,
       textCard: null,
-      title: title ?? '即時繪圖',
+      title: title ?? 'Live Drawing',
     });
   }
 
@@ -138,9 +138,9 @@ export class StageStore extends EventEmitter {
       shapes: [],
       svg: null,
       textCard: null,
-      title: image.caption ?? 'Nano Banana Lite 生成圖片',
+      title: image.caption ?? 'Nano Banana Lite Image',
       status: 'listening',
-      statusDetail: '圖片已顯示',
+      statusDetail: 'Image displayed',
     });
   }
 
@@ -151,7 +151,7 @@ export class StageStore extends EventEmitter {
       image: null,
       textCard: null,
       title: 'Gemini Live × Nest Hub',
-      subtitle: '畫面已清空，隨時告訴我你想畫什麼！',
+      subtitle: 'Stage cleared. Tell me what you want to draw or generate!',
       background: '#0f172a',
       avatar: { ...this.state.avatar, mood: 'happy' },
     });
@@ -160,15 +160,15 @@ export class StageStore extends EventEmitter {
   private defaultStatusLabel(status: StageStatus): string {
     switch (status) {
       case 'idle':
-        return '待機中';
+        return 'Idle';
       case 'listening':
-        return '聆聽中...';
+        return 'Listening...';
       case 'speaking':
-        return '說話中';
+        return 'Speaking';
       case 'thinking':
-        return '思考中...';
+        return 'Thinking...';
       case 'generating_image':
-        return 'Nano Banana Lite 生圖中...';
+        return 'Generating image...';
     }
   }
 }

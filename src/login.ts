@@ -3,9 +3,9 @@ import { config } from './config.js';
 
 async function main() {
   console.log('======================================================');
-  console.log(`正在開啟專用 Chrome Profile：${config.chromeProfileDir}`);
-  console.log(`請在瀏覽器中登入你的 Google 帳號：${config.googleAccount}`);
-  console.log('登入完成並看到 Google Meet 通話畫面後，直接關閉視窗即可。');
+  console.log(`Opening dedicated Chrome profile: ${config.chromeProfileDir}`);
+  console.log(`Please sign in to your Google account: ${config.googleAccount || '(set GOOGLE_ACCOUNT in .env)'}`);
+  console.log('Once you see the Google Meet calling screen, close the browser window.');
   console.log('======================================================');
 
   const context = await chromium.launchPersistentContext(config.chromeProfileDir, {
@@ -23,7 +23,7 @@ async function main() {
     context.on('close', () => resolve());
   });
 
-  console.log('登入工作階段已儲存到 chrome-profile/！現在可以執行 npm start 啟動橋接。');
+  console.log('Login session saved to chrome-profile/. Run `npm start` to launch the bridge.');
 }
 
 main().catch((err) => {

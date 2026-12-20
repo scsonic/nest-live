@@ -14,9 +14,19 @@ async function main() {
   const stage = new StageStore();
   const telemetry = new TelemetryStore();
   const gemini = new GeminiLiveBridge(stage);
-  startStageServer(stage, gemini, telemetry);
 
   let meetBot: MeetBot | null = null;
+  startStageServer(stage, gemini, telemetry, () =>
+    meetBot
+      ? {
+          scanAudioSources: () => meetBot!.debugScanAudioSources(),
+          setCaptureMode: (m) => meetBot!.debugSetCaptureMode(m),
+          playTestBeep: () => meetBot!.debugPlayTestBeep(),
+          evalInMeet: (code) => meetBot!.debugEval(code),
+          restartTabCapture: () => meetBot!.debugRestartTabCapture(),
+        }
+      : null,
+  );
   if (!stageOnly) {
     meetBot = new MeetBot(gemini, stage, telemetry);
     await meetBot.start(meetUrlArg || 'https://meet.google.com/calling');

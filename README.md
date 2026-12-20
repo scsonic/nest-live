@@ -1,34 +1,42 @@
 # Nest Live · Nest Hub 2 × Gemini Live × Google Meet Bridge
 
-將舊的 **Google Nest Hub 2** 透過 **Google Meet** 橋接到 **Gemini Live API**，並把即時互動網頁畫布（含會隨語音動嘴的小頭像、即時繪圖／SVG、Nano Banana 2 Lite 生圖）透過虛擬鏡頭直接串流到 Nest Hub 2 的 7 吋螢幕。
+Bridge a **Google Nest Hub (2nd Gen)** to the **Gemini Live API** over **Google Meet**, streaming an interactive 1024×600 visual canvas (with a lip-synced talking avatar, live vector/SVG drawing, and Nano Banana 2 Lite image generation) directly to the Nest Hub 2 screen.
 
-## 功能特色
-- **免虛擬音效卡（方案 A）**：透過 Playwright 攔截 Google Meet 的 WebRTC 音軌與 `getUserMedia`，完全不佔用 Mac 本機喇叭與麥克風。
-- **即時語音雙向串接**：Nest Hub 2 遠場麥克風（含硬體回音消除）→ 16kHz PCM → Gemini Live API → 24kHz PCM → Meet 麥克風，支援插話打斷（Barge-in）瞬間清空緩衝。
-- **虛擬鏡頭互動畫布（1024×600）**：
-  - 右下角**即時動嘴頭像**（隨 Gemini 語音音量即時 Lip-sync + 眨眼 + 表情切換）
-  - 口說畫圖（`draw_shapes` / `render_svg` / `show_text_card`）
-  - 口說生圖（`generate_image` → 呼叫 **Nano Banana 2 Lite** `gemini-3.1-flash-lite-image` 並全螢幕顯示）
-- **本機預覽與麥克風測試介面**：`http://localhost:3456`
+For a deep dive into how bidirectional Google Meet audio works—and why `chrome.tabCapture` was required to bypass Chromium/Meet E2EE WebRTC silence—see [AUDIO_ARCHITECTURE.md](./AUDIO_ARCHITECTURE.md).
 
-## 快速開始
+## Features
+- **Zero Virtual Audio Drivers**: Uses a built-in Chrome Extension (`chrome.tabCapture`) for Meet→Gemini audio capture and a 48 kHz Web Audio `MediaStreamAudioDestinationNode` fan-out for Gemini→Meet virtual mic injection.
+- **Bidirectional Real-Time Voice (`gemini-4-live`)**: Supports low-latency 16 kHz PCM input, 24 kHz PCM output, barge-in (`interrupted` instant buffer flush), and transparent session resumption.
+- **Interactive 1024×600 Virtual Camera Stage**:
+  - Real-time lip-synced talking avatar (RMS-driven mouth animation, blinking, mood expressions).
+  - Agent tool calling for live visuals: `draw_shapes`, `render_svg`, `show_text_card`, `clear_stage`, `set_avatar_mood`.
+  - AI image generation via **Nano Banana 2 Lite** (`gemini-3.1-flash-lite-image`) displayed full-screen on the Nest Hub 2.
+- **Local Preview & Live Debug Dashboard**: `http://localhost:3456` with caller/mic volume meters, conversation logs, and zero-restart debug endpoints.
 
-### 1. 登入 Google Meet 帳號（僅需一次）
+## Quick Start
+
+### 1. Configure Environment
+Copy `.env.example` to `.env` and fill in your `GEMINI_API_KEY` and `GOOGLE_ACCOUNT`:
+```bash
+cp .env.example .env
+```
+
+### 2. Sign In to Google Meet (One-Time)
 ```bash
 npm run login
 ```
-瀏覽器會開啟專用 Chrome Profile，請登入你的 Google 帳號（`.env` 中的 `GOOGLE_ACCOUNT`）並確認看到 Google Meet 畫面後關閉視窗。
+Sign in with your Meet account in the dedicated `chrome-profile/` window, wait until `meet.google.com/calling` loads, then close the browser window.
 
-### 2. 先在本機測試語音、畫圖與生圖（可選）
+### 3. Optional: Local Mic Test (Without Meet)
 ```bash
 npm run stage
 ```
-打開 `http://localhost:3456`，點「🎙️ 啟動本機麥克風測試」即可直接對 Gemini 說「畫一個圓」或「幫我生一張太空貓咪」。
+Open `http://localhost:3456` and click **Start Local Mic Test** to test voice, drawing, and image generation directly on your Mac.
 
-### 3. 啟動 Google Meet 自動接聽橋接（接 Nest Hub 2）
+### 4. Start the Google Meet Bridge
 ```bash
 npm start
 ```
-啟動後會開啟 Google Meet 通話頁待命。從 Nest Hub 2 撥打 Meet 給你的帳號，Mac 會自動接聽並將互動畫面傳到 Nest Hub 2 螢幕！
+The bridge opens `meet.google.com/calling`, attaches tab audio capture, and waits for incoming calls from your Nest Hub 2.
 
-> 若只希望自動接聽來自 Nest Hub 帳號的來電，可在 `.env` 設定 `ALLOWED_CALLERS=你的NestHub聯絡人名稱或Email`。
+> To restrict auto-answering to specific callers, set `ALLOWED_CALLERS` in `.env` (comma-separated names or email addresses).

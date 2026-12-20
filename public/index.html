@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,7 +7,7 @@
     <style>
       :root {
         color-scheme: dark;
-        font-family: 'PingFang TC', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
       }
       body {
         margin: 0;
@@ -215,30 +215,29 @@
   </head>
   <body>
     <header>
-      <h1>Nest Hub 2 × Gemini Live 即時畫面與通話監控 (1024×600)</h1>
-      <span id="connStatus" class="badge">連線中...</span>
+      <h1>Nest Hub 2 × Gemini Live · Stage Preview & Call Monitor (1024×600)</h1>
+      <span id="connStatus" class="badge">Connecting...</span>
     </header>
 
     <div class="stage-wrap">
       <canvas id="stageCanvas" width="1024" height="600"></canvas>
     </div>
 
-    <!-- 通話成員與麥克風音量即時清單 -->
     <div class="panel">
-      <h2>📞 通話與麥克風即時狀態清單（一眼確認網頁有沒有聽到你的聲音）</h2>
+      <h2>Call & Microphone Status Monitor</h2>
       <table class="call-table">
         <thead>
           <tr>
-            <th>來源 / 對象 ID</th>
-            <th>狀態</th>
-            <th>即時音量</th>
-            <th>音訊封包數</th>
+            <th>Participant / Source</th>
+            <th>Status</th>
+            <th>Live Volume</th>
+            <th>Audio Packets</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td id="callerIdCell">尚無來電</td>
-            <td><span id="micStatusPill" class="pill">未連線</span></td>
+            <td id="callerIdCell">No active call</td>
+            <td><span id="micStatusPill" class="pill">Disconnected</span></td>
             <td>
               <div class="meter-wrap">
                 <div class="meter-bg"><div id="micMeter" class="meter-fill mic"></div></div>
@@ -248,8 +247,8 @@
             <td id="micPacketsCell">0</td>
           </tr>
           <tr>
-            <td>🤖 Gemini Live (AI 輸出到 Meet)</td>
-            <td><span id="aiStatusPill" class="pill">未連線</span></td>
+            <td>Gemini Live (AI Output to Meet)</td>
+            <td><span id="aiStatusPill" class="pill">Disconnected</span></td>
             <td>
               <div class="meter-wrap">
                 <div class="meter-bg"><div id="aiMeter" class="meter-fill ai"></div></div>
@@ -262,23 +261,36 @@
       </table>
     </div>
 
-    <!-- 即時對話與事件紀錄 -->
     <div class="panel">
-      <h2>💬 即時對話與系統事件清單</h2>
+      <h2>Live Audio Debug Controls (No Meet Restart Needed)</h2>
+      <div class="controls" style="margin-bottom: 10px;">
+        <button id="scanBtn" class="secondary">Scan Meet Audio Sources</button>
+        <button data-mode="auto" class="secondary mode-btn">Auto</button>
+        <button data-mode="audio_dest" class="secondary mode-btn">Meet AudioContext</button>
+        <button data-mode="media_elements" class="secondary mode-btn">DOM &lt;audio&gt;</button>
+        <button data-mode="rtc_tracks" class="secondary mode-btn">RTC Track</button>
+        <button id="beepBtn" class="secondary">Send Test Chime to Meet</button>
+        <button id="reconnectBtn" class="secondary">Reconnect Gemini Live</button>
+      </div>
+      <pre id="debugOutput" style="margin:0;padding:10px;border-radius:8px;background:#020617;border:1px solid #1e293b;color:#cbd5e1;font-size:12px;max-height:180px;overflow:auto;white-space:pre-wrap;">Click "Scan Meet Audio Sources" to inspect live audio tracks, RMS levels, and receivers inside the active Meet tab.</pre>
+    </div>
+
+    <div class="panel">
+      <h2>Live Conversation & System Event Log</h2>
       <div id="logList" class="log-list">
         <div class="log-row">
           <span class="log-time">--:--:--</span>
-          <span class="log-tag system">系統</span>
-          <span>等待 Google Meet 來電或本機麥克風測試...</span>
+          <span class="log-tag system">System</span>
+          <span>Waiting for Google Meet call or local microphone test...</span>
         </div>
       </div>
     </div>
 
     <div class="controls">
-      <button id="micBtn">🎙️ 啟動本機麥克風測試 (免開 Meet)</button>
-      <input id="textInput" type="text" placeholder="或直接輸入文字測試：例如「畫一個藍色圓形」或「幫我生一張太空貓咪」" />
-      <button id="sendTextBtn" class="secondary">送出文字</button>
-      <button id="clearBtn" class="secondary">清空畫面</button>
+      <button id="micBtn">Start Local Mic Test (No Meet)</button>
+      <input id="textInput" type="text" placeholder="Send a text prompt (e.g. 'draw a blue circle' or 'generate an image of a cat in space')" />
+      <button id="sendTextBtn" class="secondary">Send Text</button>
+      <button id="clearBtn" class="secondary">Clear Stage</button>
     </div>
 
     <script src="/stageRenderer.js"></script>
@@ -301,6 +313,10 @@
       const aiVolText = document.getElementById('aiVolText');
       const aiPacketsCell = document.getElementById('aiPacketsCell');
       const logList = document.getElementById('logList');
+      const debugOutput = document.getElementById('debugOutput');
+      const scanBtn = document.getElementById('scanBtn');
+      const beepBtn = document.getElementById('beepBtn');
+      const reconnectBtn = document.getElementById('reconnectBtn');
 
       const renderer = window.createNestStageRenderer(canvas);
       renderer.start(false);
@@ -318,45 +334,46 @@
 
       function renderTelemetry(t) {
         if (!t) return;
-        callerIdCell.textContent = `👤 ${t.callerId || '尚無來電'}`;
+        const people = Array.isArray(t.participants) && t.participants.length > 0
+          ? t.participants.join(' · ')
+          : (t.callerId || 'No active call');
+        callerIdCell.textContent = people;
+        renderer.setMicTelemetry(people, t.micVolume || 0);
 
-        // Mic status
         if (t.micStatus === 'active') {
-          micStatusPill.textContent = '🎤 收到人聲';
+          micStatusPill.textContent = 'Voice Active';
           micStatusPill.className = 'pill ok';
         } else if (t.micStatus === 'capturing') {
-          micStatusPill.textContent = '🎤 收音中（安靜）';
+          micStatusPill.textContent = 'Capturing (Quiet)';
           micStatusPill.className = 'pill warn';
         } else {
-          micStatusPill.textContent = t.callState === 'connected' ? '⚠️ 尚未收到音軌' : '未連線';
+          micStatusPill.textContent = t.callState === 'connected' ? 'No Audio Track' : 'Disconnected';
           micStatusPill.className = 'pill';
         }
         micMeter.style.width = `${t.micVolume || 0}%`;
         micVolText.textContent = `${t.micVolume || 0}%`;
         micPacketsCell.textContent = String(t.micPackets || 0);
 
-        // AI audio status
         if (t.aiStatus === 'speaking') {
-          aiStatusPill.textContent = '🔊 正在輸出語音';
+          aiStatusPill.textContent = 'Speaking';
           aiStatusPill.className = 'pill speaking';
         } else if (t.aiStatus === 'ready') {
-          aiStatusPill.textContent = '✅ 已連線待命';
+          aiStatusPill.textContent = 'Connected';
           aiStatusPill.className = 'pill ok';
         } else {
-          aiStatusPill.textContent = '未連線';
+          aiStatusPill.textContent = 'Disconnected';
           aiStatusPill.className = 'pill';
         }
         aiMeter.style.width = `${t.aiVolume || 0}%`;
         aiVolText.textContent = `${t.aiVolume || 0}%`;
         aiPacketsCell.textContent = String(t.aiPackets || 0);
 
-        // Conversation entries
         const entries = t.entries || [];
         const newestId = entries.length ? entries[entries.length - 1].id : 0;
         if (entries.length > 0 && newestId !== lastEntryId) {
           lastEntryId = newestId;
           logList.innerHTML = '';
-          const labels = { user: '🗣️ 你', gemini: '🤖 Gemini', tool: '🎨 工具', system: '⚙️ 系統' };
+          const labels = { user: 'User', gemini: 'Gemini', tool: 'Tool', system: 'System' };
           for (const e of entries) {
             const row = document.createElement('div');
             row.className = 'log-row';
@@ -423,10 +440,10 @@
       }
 
       ws.onopen = () => {
-        connStatus.textContent = '已連線到本機 Bridge';
+        connStatus.textContent = 'Connected to Local Bridge';
       };
       ws.onclose = () => {
-        connStatus.textContent = '已斷線';
+        connStatus.textContent = 'Disconnected';
       };
       ws.onmessage = (ev) => {
         const msg = JSON.parse(ev.data);
@@ -441,8 +458,29 @@
         } else if (msg.type === 'interrupted') {
           flushPlayback();
           renderer.setMouthLevel(0);
+        } else if (msg.type === 'debug_scan_result') {
+          debugOutput.textContent = JSON.stringify(msg.data, null, 2);
         }
       };
+
+      scanBtn.addEventListener('click', () => {
+        if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'debug_scan' }));
+      });
+      beepBtn.addEventListener('click', () => {
+        if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'debug_beep' }));
+      });
+      reconnectBtn.addEventListener('click', () => {
+        if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'debug_reconnect_gemini' }));
+      });
+      document.querySelectorAll('.mode-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const mode = btn.getAttribute('data-mode');
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ type: 'debug_mode', mode }));
+            setTimeout(() => ws.send(JSON.stringify({ type: 'debug_scan' })), 250);
+          }
+        });
+      });
 
       function downsampleTo16kPcmBase64(float32, inputSampleRate) {
         const ratio = inputSampleRate / 16000;
@@ -461,7 +499,7 @@
       micBtn.addEventListener('click', async () => {
         if (micActive) {
           micActive = false;
-          micBtn.textContent = '🎙️ 啟動本機麥克風測試 (免開 Meet)';
+          micBtn.textContent = 'Start Local Mic Test (No Meet)';
           micBtn.classList.remove('danger');
           if (micProcessor) micProcessor.disconnect();
           if (micStream) micStream.getTracks().forEach((t) => t.stop());
@@ -488,11 +526,11 @@
           micProcessor.connect(capCtx.destination);
 
           micActive = true;
-          micBtn.textContent = '⏹️ 停止本機測試';
+          micBtn.textContent = 'Stop Local Mic Test';
           micBtn.classList.add('danger');
           ws.send(JSON.stringify({ type: 'local_start' }));
         } catch (err) {
-          alert('無法存取麥克風: ' + err.message);
+          alert('Unable to access microphone: ' + err.message);
         }
       });
 

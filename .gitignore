@@ -3,4 +3,5 @@ dist/
 .env
 chrome-profile/
 generated-images/
+.tab-capture-ext/
 .DS_Store

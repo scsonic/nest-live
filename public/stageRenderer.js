@@ -29,9 +29,9 @@
     let state = {
       version: 0,
       status: 'idle',
-      statusDetail: '待機中',
+      statusDetail: 'Idle',
       title: 'Gemini Live × Nest Hub',
-      subtitle: '說「畫一個圓」或「幫我生一張圖」試試看！',
+      subtitle: 'Say "draw a circle" or "generate an image"!',
       background: '#0f172a',
       shapes: [],
       svg: null,
@@ -42,6 +42,8 @@
 
     let targetMouth = 0;
     let smoothMouth = 0;
+    let micLevel = 0;
+    let callerLabel = '';
     let cachedImageUrl = null;
     let cachedImageEl = null;
     let cachedSvgKey = null;
@@ -88,6 +90,11 @@
 
     function setMouthLevel(level) {
       targetMouth = Math.max(0, Math.min(1, Number(level) || 0));
+    }
+
+    function setMicTelemetry(name, vol0to100) {
+      if (typeof name === 'string' && name) callerLabel = name;
+      micLevel = Math.max(0, Math.min(100, Number(vol0to100) || 0));
     }
 
     function drawRoundedRect(x, y, w, h, r) {
@@ -338,7 +345,7 @@
         ctx.fillStyle = '#fde68a';
         ctx.font = '600 28px "PingFang TC", "Noto Sans TC", system-ui, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('✨ 正在用 Nano Banana Lite 生成圖片...', cx, cy + 96);
+        ctx.fillText('Generating image with Nano Banana Lite...', cx, cy + 96);
       }
       ctx.restore();
     }
@@ -350,7 +357,7 @@
       const pillY = 20;
       const pillH = 40;
       ctx.font = '600 18px "PingFang TC", "Noto Sans TC", system-ui, sans-serif';
-      const label = state.statusDetail || '待機中';
+      const label = state.statusDetail || 'Idle';
       const textW = ctx.measureText(label).width;
       const pillW = Math.min(340, textW + 52);
 
@@ -381,12 +388,42 @@
       ctx.textBaseline = 'middle';
       ctx.fillText(label, pillX + 38, pillY + pillH / 2 + 1);
 
+      // Caller Name + Mic Icon + Live Volume Bars right next to status pill (visible on Nest Hub / Meet!)
+      const micPillX = pillX + pillW + 12;
+      const micName = callerLabel ? callerLabel.slice(0, 14) : 'Caller Mic';
+      ctx.font = '600 16px "PingFang TC", "Noto Sans TC", system-ui, sans-serif';
+      const nameW = ctx.measureText(micName).width;
+      const micPillW = Math.min(270, nameW + 110);
+
+      drawRoundedRect(micPillX, pillY, micPillW, pillH, 20);
+      ctx.fillStyle = micLevel > 4 ? 'rgba(16, 185, 129, 0.25)' : 'rgba(15, 23, 42, 0.72)';
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = micLevel > 4 ? 'rgba(52, 211, 153, 0.7)' : 'rgba(255, 255, 255, 0.16)';
+      ctx.stroke();
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillText('🎤 ' + micName, micPillX + 14, pillY + pillH / 2 + 1);
+
+      // 5 mini live volume bars
+      const barsStartX = micPillX + micPillW - 58;
+      for (let i = 0; i < 5; i++) {
+        const threshold = (i + 1) * 16;
+        const active = micLevel >= threshold - 12;
+        const bh = 8 + i * 3;
+        const bx = barsStartX + i * 9;
+        const by = pillY + pillH / 2 - bh / 2;
+        ctx.fillStyle = active ? (i >= 4 ? '#f59e0b' : '#34d399') : 'rgba(148, 163, 184, 0.28)';
+        drawRoundedRect(bx, by, 5, bh, 2);
+        ctx.fill();
+      }
+
       // Title
       if (state.title) {
         ctx.font = '700 22px "PingFang TC", "Noto Sans TC", system-ui, sans-serif';
         ctx.fillStyle = 'rgba(248, 250, 252, 0.92)';
         ctx.textAlign = 'right';
-        ctx.fillText(state.title, WIDTH - 28, pillY + pillH / 2 + 1, 560);
+        ctx.fillText(state.title, WIDTH - 28, pillY + pillH / 2 + 1, 340);
       }
       ctx.restore();
     }
@@ -616,6 +653,7 @@
     return {
       updateState,
       setMouthLevel,
+      setMicTelemetry,
       renderFrame,
       start,
       stop,
