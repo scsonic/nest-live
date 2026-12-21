@@ -186,6 +186,7 @@ export class MeetBot {
 
     console.log(`[MeetBot] Opening ${targetUrl} ...`);
     await this.page.goto(targetUrl, { waitUntil: 'domcontentloaded' });
+    await this.debugReloadRenderer();
     await this.pushStageToPage(this.stage.getSnapshot());
 
     if (ext) {
