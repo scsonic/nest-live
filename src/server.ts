@@ -13,6 +13,7 @@ export interface MeetDebugHandlers {
   playTestBeep: () => Promise<boolean>;
   evalInMeet: (code: string) => Promise<unknown>;
   restartTabCapture: () => Promise<unknown>;
+  reloadRenderer: () => Promise<unknown>;
 }
 
 export function startStageServer(
@@ -42,6 +43,11 @@ export function startStageServer(
   app.post('/api/debug/restart-tab-capture', async (_req, res) => {
     const dbg = getMeetDebug?.();
     res.json(dbg ? await dbg.restartTabCapture() : { error: 'MeetBot not running' });
+  });
+
+  app.post('/api/debug/reload-renderer', async (_req, res) => {
+    const dbg = getMeetDebug?.();
+    res.json(dbg ? await dbg.reloadRenderer() : { error: 'MeetBot not running' });
   });
 
   app.post('/api/debug/eval', async (req, res) => {

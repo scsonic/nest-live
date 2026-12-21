@@ -53,13 +53,13 @@ export const stageToolDeclarations: FunctionDeclaration[] = [
   {
     name: 'render_svg',
     description:
-      'Render a complete custom SVG illustration, diagram, chart, or visual scene onto the shared 1024x600 Google Meet canvas. Must include a valid <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 600"> root tag. Keep bottom-right (x > 820, y > 400) clear for the avatar.',
+      'Render a complete custom SVG illustration, diagram, chart, or visual scene onto the center stage (920x382). Must include a valid <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 382"> root tag.',
     parameters: {
       type: Type.OBJECT,
       properties: {
         svg: {
           type: Type.STRING,
-          description: 'Complete self-contained SVG XML string with viewBox="0 0 1024 600".',
+          description: 'Complete self-contained SVG XML string with viewBox="0 0 920 382".',
         },
         title: {
           type: Type.STRING,
@@ -67,6 +67,44 @@ export const stageToolDeclarations: FunctionDeclaration[] = [
         },
       },
       required: ['svg'],
+    },
+  },
+  {
+    name: 'render_html',
+    description:
+      'Render rich HTML + inline CSS inside the 920x382 center stage on the Nest Hub 2 screen (great for dashboards, weather cards, schedules, tables, big readable typography). Use large fonts (28px-48px) for 7-inch viewing distance.',
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        html: {
+          type: Type.STRING,
+          description: 'Self-contained HTML + inline CSS markup (valid XHTML, self-closing tags like <br/>).',
+        },
+        title: {
+          type: Type.STRING,
+          description: 'Optional title shown at the top of the screen.',
+        },
+      },
+      required: ['html'],
+    },
+  },
+  {
+    name: 'render_js_widget',
+    description:
+      'Run a live 20fps animated JavaScript Canvas 2D widget inside the 920x382 center stage (great for live ticking clocks, countdown timers, animated charts, physics demos, or procedural art). The JS body receives (ctx, w, h, t) where t is seconds.',
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        jsCode: {
+          type: Type.STRING,
+          description: 'JavaScript function body using ctx (CanvasRenderingContext2D), w (920), h (382), and t (seconds).',
+        },
+        title: {
+          type: Type.STRING,
+          description: 'Optional title shown at the top of the screen.',
+        },
+      },
+      required: ['jsCode'],
     },
   },
   {

@@ -13,11 +13,11 @@ ${rendererCode}
   if (window.__nestLiveInitialized) return;
   window.__nestLiveInitialized = true;
 
-  // 1. Live 1024x600 Canvas -> Virtual Camera Video Track
+  // 1. Live 1280x720 (16:9) Canvas -> Virtual Camera Video Track (matches Meet native 720p)
   const canvas = document.createElement('canvas');
-  canvas.width = 1024;
-  canvas.height = 600;
-  canvas.style.cssText = 'position:fixed;top:0;left:0;width:320px;height:188px;opacity:0.001;pointer-events:none;z-index:-9999;';
+  canvas.width = 1280;
+  canvas.height = 720;
+  canvas.style.cssText = 'position:fixed;top:0;left:0;width:320px;height:180px;opacity:0.001;pointer-events:none;z-index:-9999;';
   const attachCanvas = () => {
     if (document.body && !canvas.parentNode) {
       document.body.appendChild(canvas);
@@ -26,8 +26,23 @@ ${rendererCode}
   if (document.body) attachCanvas();
   else document.addEventListener('DOMContentLoaded', attachCanvas, { once: true });
 
-  const renderer = window.createNestStageRenderer(canvas);
+  let lastStageSnapshot = null;
+  let renderer = window.createNestStageRenderer(canvas);
   renderer.start(true);
+
+  function reloadRendererCode(newCode) {
+    try {
+      if (renderer && renderer.stop) renderer.stop();
+      // eslint-disable-next-line no-eval
+      (0, eval)(newCode);
+      renderer = window.createNestStageRenderer(canvas);
+      if (lastStageSnapshot) renderer.updateState(lastStageSnapshot);
+      renderer.start(true);
+      return { ok: true, width: canvas.width, height: canvas.height };
+    } catch (e) {
+      return { ok: false, error: e && e.message ? e.message : String(e) };
+    }
+  }
 
   function getVirtualVideoTrack() {
     attachCanvas();
@@ -518,7 +533,11 @@ ${rendererCode}
 
   // 5. Expose control & live debug API for Playwright Node side
   window.__nestLive = {
-    updateStage: (snapshot) => renderer.updateState(snapshot),
+    updateStage: (snapshot) => {
+      lastStageSnapshot = snapshot;
+      renderer.updateState(snapshot);
+    },
+    reloadRenderer: reloadRendererCode,
     setMouthLevel: (level) => renderer.setMouthLevel(level),
     setMicTelemetry: (name, vol) => renderer.setMicTelemetry(name, vol),
     playPcm24k,

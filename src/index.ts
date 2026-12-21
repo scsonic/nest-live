@@ -14,6 +14,9 @@ async function main() {
   const stage = new StageStore();
   const telemetry = new TelemetryStore();
   const gemini = new GeminiLiveBridge(stage);
+  gemini.on('error', (err) => {
+    telemetry.addEntry('system', `Gemini Live transient error: ${err?.message || 'network timeout'}`);
+  });
 
   let meetBot: MeetBot | null = null;
   startStageServer(stage, gemini, telemetry, () =>
@@ -24,6 +27,7 @@ async function main() {
           playTestBeep: () => meetBot!.debugPlayTestBeep(),
           evalInMeet: (code) => meetBot!.debugEval(code),
           restartTabCapture: () => meetBot!.debugRestartTabCapture(),
+          reloadRenderer: () => meetBot!.debugReloadRenderer(),
         }
       : null,
   );

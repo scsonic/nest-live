@@ -103,6 +103,12 @@ export class MeetBot {
     return { tabCaptureActive: this.tabCaptureActive };
   }
 
+  async debugReloadRenderer(): Promise<unknown> {
+    if (!this.page || this.page.isClosed()) return { error: 'Meet page not open' };
+    const code = fs.readFileSync(path.resolve('public', 'stageRenderer.js'), 'utf8');
+    return this.page.evaluate((src) => window.__nestLive?.reloadRenderer?.(src) ?? { error: 'reloadRenderer missing' }, code);
+  }
+
   async start(targetUrl = 'https://meet.google.com/calling'): Promise<void> {
     const chromiumExe = findChromiumForTesting();
     const ext = chromiumExe ? ensureTabCaptureExtension(config.port) : null;
@@ -277,8 +283,10 @@ export class MeetBot {
     this.telemetry.addEntry('system', 'Call connected; connecting to Gemini Live...');
     console.log('[MeetBot] Call connected! Starting Gemini Live session...');
     void this.pushStageToPage(this.stage.getSnapshot());
-    // Ensure tab audio capture is attached to the active Meet call tab
-    void this.startExtensionTabCapture();
+    // Ensure tab audio capture is attached if not already running
+    if (!this.tabCaptureActive) {
+      void this.startExtensionTabCapture();
+    }
     void this.gemini
       .connect()
       .then(() => {
@@ -495,6 +503,7 @@ declare global {
   interface Window {
     __nestLive?: {
       updateStage: (snapshot: StageSnapshot) => void;
+      reloadRenderer?: (code: string) => unknown;
       setMouthLevel: (level: number) => void;
       setMicTelemetry?: (name: string, vol: number) => void;
       playPcm24k: (base64: string) => void;

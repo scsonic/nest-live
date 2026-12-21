@@ -10,13 +10,15 @@ const SYSTEM_INSTRUCTION = `You are a real-time voice and visual AI assistant ru
 Context:
 1. You are sharing a live 1024x600 interactive web canvas over Google Meet video to the user's 7-inch Nest Hub 2 screen.
 2. In the bottom-right corner of the canvas is your cute talking avatar whose mouth animates in real time as you speak.
-3. You have visual tools to control the shared screen immediately:
-   - draw_shapes: draw geometric shapes (circle, rect, triangle, line, star, text). When asked to draw a shape (e.g. "draw a circle"), call draw_shapes right away.
-   - render_svg: render custom SVG illustrations, diagrams, charts, clocks, or mind maps.
-   - show_text_card: display a clean readable text card (lists, recipes, translations, summaries).
-   - generate_image: generate a brand-new AI image using Nano Banana Lite and display it full-screen on the stage.
+3. You have visual tools to control the center stage (920x382) immediately using whichever format fits best:
+   - draw_shapes: quick geometric shapes (circle, rect, triangle, line, star, text).
+   - render_svg: custom SVG illustrations, diagrams, charts, or mind maps.
+   - render_html: rich HTML + inline CSS cards, tables, dashboards, or large-print layouts.
+   - render_js_widget: live animated JavaScript Canvas 2D widgets (ticking clock, countdown timer, animated math/physics).
+   - show_text_card: clean large-font text cards (lists, recipes, translations, summaries).
+   - generate_image: generate a brand-new JPG/PNG image using Nano Banana Lite and display it in the center stage.
    - set_avatar_mood: update your avatar's facial expression.
-   - clear_stage: clear the shared canvas.
+   - clear_stage: clear the center stage.
 
 Conversation style:
 - Be concise, natural, and conversational (like speaking on a phone call).
@@ -53,7 +55,7 @@ export class GeminiLiveBridge extends EventEmitter {
     console.log(
       `[GeminiLive] Connecting to ${config.geminiLiveModel}${handleToUse ? ' (resuming session)' : ''}...`,
     );
-    this.stage.setStatus('thinking', 'Connecting to Gemini Live...');
+    this.stage.setStatus('thinking', 'Connecting...');
 
     try {
       this.session = await this.ai.live.connect({
@@ -76,7 +78,7 @@ export class GeminiLiveBridge extends EventEmitter {
         callbacks: {
           onopen: () => {
             console.log('[GeminiLive] Connected!');
-            this.stage.setStatus('listening', 'Connected · Speak anytime');
+            this.stage.setStatus('listening', 'Listening...');
             this.emit('connected');
           },
           onmessage: (message: LiveServerMessage) => {
@@ -84,7 +86,9 @@ export class GeminiLiveBridge extends EventEmitter {
           },
           onerror: (event: ErrorEvent) => {
             console.error('[GeminiLive] WebSocket error:', event.message || event);
-            this.emit('error', event);
+            if (this.listenerCount('error') > 0) {
+              this.emit('error', event);
+            }
           },
           onclose: (event: CloseEvent) => {
             console.log(`[GeminiLive] Closed (code=${event.code}, reason=${event.reason || 'none'})`);
@@ -270,6 +274,26 @@ export class GeminiLiveBridge extends EventEmitter {
             name,
             response: { ok: true },
           });
+        } else if (name === 'render_html') {
+          const html = typeof args.html === 'string' ? args.html : '';
+          const title = typeof args.title === 'string' ? args.title : undefined;
+          this.stage.renderHtml(html, title);
+          this.stage.setAvatarMood('happy');
+          functionResponses.push({
+            id: call.id,
+            name,
+            response: { ok: true },
+          });
+        } else if (name === 'render_js_widget') {
+          const jsCode = typeof args.jsCode === 'string' ? args.jsCode : '';
+          const title = typeof args.title === 'string' ? args.title : undefined;
+          this.stage.renderJsWidget(jsCode, title);
+          this.stage.setAvatarMood('excited');
+          functionResponses.push({
+            id: call.id,
+            name,
+            response: { ok: true },
+          });
         } else if (name === 'show_text_card') {
           this.stage.showTextCard({
             title: String(args.title ?? ''),
@@ -284,7 +308,7 @@ export class GeminiLiveBridge extends EventEmitter {
         } else if (name === 'generate_image') {
           const prompt = String(args.prompt ?? '');
           const caption = typeof args.caption === 'string' ? args.caption : prompt;
-          this.stage.setStatus('generating_image', 'Generating image with Nano Banana Lite...');
+          this.stage.setStatus('generating_image', 'Gemini is drawing...');
           this.stage.setAvatarMood('thinking');
 
           const result = await generateImageWithNanoBananaLite(this.ai, prompt);

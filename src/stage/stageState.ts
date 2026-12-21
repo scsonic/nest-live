@@ -40,6 +40,8 @@ export interface StageSnapshot {
   background: string;
   shapes: DrawShape[];
   svg: string | null;
+  html: string | null;
+  jsCode: string | null;
   image: StageImage | null;
   textCard: StageTextCard | null;
   avatar: {
@@ -59,6 +61,8 @@ export class StageStore extends EventEmitter {
     background: '#0f172a',
     shapes: [],
     svg: null,
+    html: null,
+    jsCode: null,
     image: null,
     textCard: null,
     avatar: {
@@ -105,6 +109,8 @@ export class StageStore extends EventEmitter {
     this.commit({
       shapes: nextShapes,
       svg: options?.clearFirst ? null : this.state.svg,
+      html: null,
+      jsCode: null,
       image: null,
       textCard: null,
       title: options?.title ?? this.state.title,
@@ -115,10 +121,36 @@ export class StageStore extends EventEmitter {
   renderSvg(svg: string, title?: string): void {
     this.commit({
       svg,
+      html: null,
+      jsCode: null,
       shapes: [],
       image: null,
       textCard: null,
       title: title ?? 'Live Drawing',
+    });
+  }
+
+  renderHtml(html: string, title?: string): void {
+    this.commit({
+      html,
+      svg: null,
+      jsCode: null,
+      shapes: [],
+      image: null,
+      textCard: null,
+      title: title ?? 'Live HTML View',
+    });
+  }
+
+  renderJsWidget(jsCode: string, title?: string): void {
+    this.commit({
+      jsCode,
+      html: null,
+      svg: null,
+      shapes: [],
+      image: null,
+      textCard: null,
+      title: title ?? 'Live JS Widget',
     });
   }
 
@@ -127,6 +159,8 @@ export class StageStore extends EventEmitter {
       textCard: card,
       shapes: [],
       svg: null,
+      html: null,
+      jsCode: null,
       image: null,
       title: card.title,
     });
@@ -137,6 +171,8 @@ export class StageStore extends EventEmitter {
       image,
       shapes: [],
       svg: null,
+      html: null,
+      jsCode: null,
       textCard: null,
       title: image.caption ?? 'Nano Banana Lite Image',
       status: 'listening',
@@ -148,6 +184,8 @@ export class StageStore extends EventEmitter {
     this.commit({
       shapes: [],
       svg: null,
+      html: null,
+      jsCode: null,
       image: null,
       textCard: null,
       title: 'Gemini Live × Nest Hub',
@@ -168,7 +206,7 @@ export class StageStore extends EventEmitter {
       case 'thinking':
         return 'Thinking...';
       case 'generating_image':
-        return 'Generating image...';
+        return 'Gemini is drawing...';
     }
   }
 }
