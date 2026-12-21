@@ -139,6 +139,7 @@ export class MeetBot {
     this.context = await chromium.launchPersistentContext(config.chromeProfileDir, {
       ...(chromiumExe ? { executablePath: chromiumExe } : { channel: 'chrome' }),
       headless: config.headless,
+      bypassCSP: true,
       viewport: { width: 1280, height: 800 },
       permissions: ['microphone', 'camera', 'notifications'],
       args: launchArgs,

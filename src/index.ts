@@ -1,4 +1,8 @@
+import dns from 'node:dns';
 import { assertConfig, config } from './config.js';
+
+// Avoid Node 24 IPv6 EHOSTUNREACH/ETIMEDOUT stalls on Wi-Fi networks without IPv6 routing
+dns.setDefaultResultOrder('ipv4first');
 import { StageStore } from './stage/stageState.js';
 import { TelemetryStore } from './stage/telemetry.js';
 import { GeminiLiveBridge } from './gemini/liveSession.js';

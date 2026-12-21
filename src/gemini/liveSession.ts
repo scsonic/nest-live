@@ -96,16 +96,19 @@ export class GeminiLiveBridge extends EventEmitter {
           },
           onclose: (event: CloseEvent) => {
             console.log(`[GeminiLive] Closed (code=${event.code}, reason=${event.reason || 'none'})`);
-            const shouldReconnect = !this.isClosed && Boolean(this.resumptionHandle);
+            const isAbnormal = event.code === 1006 || event.code === 1011 || event.code === 1008;
+            const shouldReconnect = !this.isClosed && (Boolean(this.resumptionHandle) || isAbnormal);
             this.session = null;
             this.isConnecting = false;
             if (shouldReconnect) {
-              console.log('[GeminiLive] Attempting transparent session resumption...');
+              console.log('[GeminiLive] Attempting transparent reconnect...');
               setTimeout(() => {
                 if (!this.isClosed) {
-                  void this.connect(this.resumptionHandle);
+                  void this.connect(this.resumptionHandle).catch((err) => {
+                    console.error('[GeminiLive] Reconnect failed:', err);
+                  });
                 }
-              }, 800);
+              }, 1000);
             } else {
               this.stage.setStatus('idle', 'Call ended · Idle');
               this.emit('disconnected');
