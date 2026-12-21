@@ -53,17 +53,17 @@ export const stageToolDeclarations: FunctionDeclaration[] = [
   {
     name: 'render_svg',
     description:
-      'Render a complete custom SVG illustration, diagram, chart, or visual scene onto the center stage (920x382). Must include a valid <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 382"> root tag.',
+      'Render a complete custom SVG illustration, diagram, chart, or visual scene onto the center stage (916x434). Must include a valid <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 916 434"> root tag.',
     parameters: {
       type: Type.OBJECT,
       properties: {
         svg: {
           type: Type.STRING,
-          description: 'Complete self-contained SVG XML string with viewBox="0 0 920 382".',
+          description: 'Complete self-contained SVG XML string with viewBox="0 0 916 434".',
         },
         title: {
           type: Type.STRING,
-          description: 'Optional title displayed at the top of the screen.',
+          description: 'Optional short title displayed in the 2-line box above the avatar.',
         },
       },
       required: ['svg'],
@@ -72,7 +72,7 @@ export const stageToolDeclarations: FunctionDeclaration[] = [
   {
     name: 'render_html',
     description:
-      'Render rich HTML + inline CSS inside the 920x382 center stage on the Nest Hub 2 screen (great for dashboards, weather cards, schedules, tables, big readable typography). Use large fonts (28px-48px) for 7-inch viewing distance.',
+      'Render rich HTML + inline CSS inside the 916x434 center stage on the Nest Hub 2 screen (great for dashboards, weather cards, schedules, tables, big readable typography). Use large fonts (28px-48px) for 7-inch viewing distance.',
     parameters: {
       type: Type.OBJECT,
       properties: {
@@ -82,7 +82,7 @@ export const stageToolDeclarations: FunctionDeclaration[] = [
         },
         title: {
           type: Type.STRING,
-          description: 'Optional title shown at the top of the screen.',
+          description: 'Optional short title displayed in the 2-line box above the avatar.',
         },
       },
       required: ['html'],
@@ -91,17 +91,17 @@ export const stageToolDeclarations: FunctionDeclaration[] = [
   {
     name: 'render_js_widget',
     description:
-      'Run a live 20fps animated JavaScript Canvas 2D widget inside the 920x382 center stage (great for live ticking clocks, countdown timers, animated charts, physics demos, or procedural art). The JS body receives (ctx, w, h, t) where t is seconds.',
+      'Run a live 20fps animated JavaScript Canvas 2D widget inside the 916x434 center stage (great for live ticking clocks, countdown timers, animated charts, physics demos, or procedural art). The JS body receives (ctx, w, h, t) where t is seconds.',
     parameters: {
       type: Type.OBJECT,
       properties: {
         jsCode: {
           type: Type.STRING,
-          description: 'JavaScript function body using ctx (CanvasRenderingContext2D), w (920), h (382), and t (seconds).',
+          description: 'JavaScript function body using ctx (CanvasRenderingContext2D), w (916), h (434), and t (seconds).',
         },
         title: {
           type: Type.STRING,
-          description: 'Optional title shown at the top of the screen.',
+          description: 'Optional short title displayed in the 2-line box above the avatar.',
         },
       },
       required: ['jsCode'],

@@ -19,9 +19,9 @@
   const SAFE_RIGHT = 46;
 
   const CONTENT_X = SAFE_LEFT;
-  const CONTENT_Y = SAFE_TOP + 58; // 142
-  const CONTENT_W = 916;           // 46..962 (leaves right column for smart-kid avatar)
-  const CONTENT_H = 368;           // 142..510 (leaves room below for extra-large kid-friendly subtitle bar)
+  const CONTENT_Y = SAFE_TOP;      // 84 (top-left title moved to right column above avatar!)
+  const CONTENT_W = 916;           // 46..962 (leaves right column for title + avatar + status)
+  const CONTENT_H = 434;           // 84..518 (+66px taller drawing/image canvas!)
 
   function utf8ToBase64(str) {
     try {
@@ -432,16 +432,8 @@
     }
 
     function drawTopBar() {
-      if (!state.title) return;
-      ctx.save();
-      // Crisp 36px title above the center content
-      const titleY = SAFE_TOP + 22;
-      ctx.font = '800 36px "PingFang TC", "Noto Sans TC", system-ui, sans-serif';
-      ctx.fillStyle = 'rgba(248, 250, 252, 0.98)';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(state.title, SAFE_LEFT, titleY, CONTENT_W);
-      ctx.restore();
+      // Title has been moved into the 2-line text box directly above the avatar
+      // so the main drawing/image area expands all the way to SAFE_TOP.
     }
 
     function drawSubtitleBar() {
@@ -479,19 +471,47 @@
     }
 
     /**
-     * Studio-quality Pixar kid talking avatar (boy / girl switchable) with simple
-     * closed/open mouth alternation while speaking, glowing aura ring, and status pill below.
+     * Right column layout:
+     *  - Top: 2-line title text area (y = 84..164)
+     *  - Middle: Studio-quality Pixar kid talking avatar (cy = 264, r = 82)
+     *  - Bottom: Status pill (y = 358..402, safely above Nest Hub 2 bottom-right PiP)
      */
     function drawTalkingAvatar(t) {
       ctx.save();
-      const cx = 1106;
-      const cy = 248;
-      const r = 90;
+      const cx = 1104;
+      const cy = 264;
+      const r = 82;
       const mood = (state.avatar && state.avatar.mood) || 'happy';
       const persona = state.avatar && state.avatar.persona === 'girl' ? 'girl' : 'boy';
 
+      // 0. Two-line Title Text Area directly ABOVE the avatar
+      const titleText = state.title || 'Gemini Live';
+      const boxW = 248;
+      const boxH = 80;
+      const boxX = cx - boxW / 2;
+      const boxY = SAFE_TOP; // 84..164
+
+      drawRoundedRect(boxX, boxY, boxW, boxH, 16);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+      ctx.fill();
+      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+      ctx.stroke();
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '700 26px "PingFang TC", "Noto Sans TC", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const titleLines = wrapText(titleText, boxW - 24).filter((l) => l.length > 0).slice(0, 2);
+      if (titleLines.length === 1) {
+        ctx.fillText(titleLines[0], cx, boxY + boxH / 2 + 1, boxW - 20);
+      } else if (titleLines.length >= 2) {
+        ctx.fillText(titleLines[0], cx, boxY + 25, boxW - 20);
+        ctx.fillText(titleLines[1], cx, boxY + 57, boxW - 20);
+      }
+
       const isSpeaking = state.status === 'speaking' || smoothMouth > 0.05;
-      const bob = Math.sin(t * (isSpeaking ? 5.2 : 2.4)) * (isSpeaking ? 4 : 2);
+      const bob = Math.sin(t * (isSpeaking ? 5.2 : 2.4)) * (isSpeaking ? 3.5 : 2);
       const ay = cy + bob;
 
       // 1. Dynamic glowing aura behind avatar
@@ -567,12 +587,12 @@
         state.status === 'generating_image' || /nano banana|generating image/i.test(rawStatus)
           ? 'Gemini is drawing...'
           : rawStatus;
-      ctx.font = '700 26px "PingFang TC", "Noto Sans TC", system-ui, sans-serif';
+      ctx.font = '700 24px "PingFang TC", "Noto Sans TC", system-ui, sans-serif';
       const labelW = ctx.measureText(statusLabel).width;
-      const pillW = Math.min(290, Math.max(190, labelW + 60));
-      const pillH = 48;
+      const pillW = Math.min(264, Math.max(180, labelW + 56));
+      const pillH = 44;
       const pillX = cx - pillW / 2;
-      const pillY = cy + r + 14;
+      const pillY = cy + r + 12; // 358..402, cleanly above Nest Hub 2 bottom-right PiP
 
       drawRoundedRect(pillX, pillY, pillW, pillH, 24);
       ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
