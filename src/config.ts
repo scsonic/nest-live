@@ -14,6 +14,8 @@ export const config = {
   geminiLiveModel: process.env.GEMINI_LIVE_MODEL ?? 'gemini-4-live',
   geminiImageModel: process.env.GEMINI_IMAGE_MODEL ?? 'gemini-3.1-flash-lite-image',
   geminiVoice: process.env.GEMINI_VOICE ?? 'Aoede',
+  geminiVoiceBoy: process.env.GEMINI_VOICE_BOY ?? 'Puck',
+  geminiVoiceGirl: process.env.GEMINI_VOICE_GIRL ?? 'Aoede',
   googleAccount: process.env.GOOGLE_ACCOUNT ?? '',
   allowedCallers: parseList(process.env.ALLOWED_CALLERS),
   port: Number(process.env.PORT ?? 3456),

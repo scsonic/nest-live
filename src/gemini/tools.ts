@@ -159,6 +159,22 @@ export const stageToolDeclarations: FunctionDeclaration[] = [
     },
   },
   {
+    name: 'switch_persona',
+    description:
+      'Switch the on-screen kid avatar and AI speaking voice between boy (male voice) and girl (female voice), and save this preference for future calls. Call this whenever the user asks to switch to a boy/girl avatar or male/female voice.',
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        persona: {
+          type: Type.STRING,
+          enum: ['boy', 'girl'],
+          description: 'Target avatar and voice gender: "boy" or "girl".',
+        },
+      },
+      required: ['persona'],
+    },
+  },
+  {
     name: 'clear_stage',
     description: 'Clear all drawings, SVGs, text cards, and images from the shared screen.',
     parameters: {

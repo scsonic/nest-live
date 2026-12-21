@@ -105,7 +105,9 @@ export class MeetBot {
 
   async debugReloadRenderer(): Promise<unknown> {
     if (!this.page || this.page.isClosed()) return { error: 'Meet page not open' };
-    const code = fs.readFileSync(path.resolve('public', 'stageRenderer.js'), 'utf8');
+    const spritesPath = path.resolve('public', 'avatarSprites.js');
+    const spritesCode = fs.existsSync(spritesPath) ? fs.readFileSync(spritesPath, 'utf8') : '';
+    const code = spritesCode + '\n' + fs.readFileSync(path.resolve('public', 'stageRenderer.js'), 'utf8');
     return this.page.evaluate((src) => window.__nestLive?.reloadRenderer?.(src) ?? { error: 'reloadRenderer missing' }, code);
   }
 
@@ -274,13 +276,14 @@ export class MeetBot {
       clearTimeout(this.disconnectGraceTimer);
       this.disconnectGraceTimer = null;
     }
-    if (this.inCall) return;
+    if (this.inCall && this.gemini.active) return;
+    const isFreshCall = !this.inCall;
     this.inCall = true;
     this.audioInPackets = 0;
     this.audioOutPackets = 0;
     this.telemetry.resetPacketCounters();
     this.telemetry.setCallState('connected', 'Google Meet Call');
-    this.telemetry.addEntry('system', 'Call connected; connecting to Gemini Live...');
+    this.telemetry.addEntry('system', isFreshCall ? 'Call connected; connecting to Gemini Live...' : 'Redial detected; reconnecting Gemini Live...');
     console.log('[MeetBot] Call connected! Starting Gemini Live session...');
     void this.pushStageToPage(this.stage.getSnapshot());
     // Ensure tab audio capture is attached if not already running

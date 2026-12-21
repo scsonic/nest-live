@@ -19,9 +19,9 @@
   const SAFE_RIGHT = 46;
 
   const CONTENT_X = SAFE_LEFT;
-  const CONTENT_Y = SAFE_TOP + 54; // 138
-  const CONTENT_W = 920;           // 46..966 (leaves right column for smart-kid avatar)
-  const CONTENT_H = 382;           // 138..520 (leaves room below for large subtitle bar)
+  const CONTENT_Y = SAFE_TOP + 58; // 142
+  const CONTENT_W = 916;           // 46..962 (leaves right column for smart-kid avatar)
+  const CONTENT_H = 368;           // 142..510 (leaves room below for extra-large kid-friendly subtitle bar)
 
   function utf8ToBase64(str) {
     try {
@@ -69,6 +69,17 @@
     let cachedJsFn = null;
     let rafId = null;
     let timerId = null;
+
+    // Preload Pixar boy/girl closed & open-mouth sprites
+    const spriteImgs = {};
+    const rawSprites = (typeof window !== 'undefined' && window.__NEST_AVATAR_SPRITES) || {};
+    for (const key of ['boy_closed', 'boy_open', 'girl_closed', 'girl_open']) {
+      if (rawSprites[key]) {
+        const img = new Image();
+        img.src = rawSprites[key];
+        spriteImgs[key] = img;
+      }
+    }
 
     function updateState(nextState) {
       if (!nextState) return;
@@ -270,7 +281,7 @@
           ctx.fill();
           if (stroke && stroke !== 'none') ctx.stroke();
         } else if (s.type === 'text') {
-          ctx.font = `700 ${Math.max(42, s.fontSize || 46)}px "PingFang TC", "Noto Sans TC", system-ui, sans-serif`;
+          ctx.font = `800 ${Math.max(54, s.fontSize || 58)}px "PingFang TC", "Noto Sans TC", system-ui, sans-serif`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillStyle = fill || '#f8fafc';
@@ -323,20 +334,20 @@
       ctx.strokeStyle = th.border;
       ctx.stroke();
 
-      // Large 7-inch-friendly heading & body
+      // Extra-large kid-friendly heading & body
       ctx.fillStyle = th.accent;
-      ctx.font = '800 42px "PingFang TC", "Noto Sans TC", system-ui, sans-serif';
+      ctx.font = '800 48px "PingFang TC", "Noto Sans TC", system-ui, sans-serif';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
-      ctx.fillText(card.title || '', x + 32, y + 26, w - 64);
+      ctx.fillText(card.title || '', x + 30, y + 22, w - 60);
 
-      ctx.fillStyle = '#f1f5f9';
-      ctx.font = '500 32px "PingFang TC", "Noto Sans TC", system-ui, sans-serif';
-      const lines = wrapText(card.body || '', w - 64);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '600 38px "PingFang TC", "Noto Sans TC", system-ui, sans-serif';
+      const lines = wrapText(card.body || '', w - 60);
       let lineY = y + 92;
-      for (const line of lines.slice(0, 6)) {
-        ctx.fillText(line, x + 32, lineY);
-        lineY += 46;
+      for (const line of lines.slice(0, 5)) {
+        ctx.fillText(line, x + 30, lineY);
+        lineY += 52;
       }
       ctx.restore();
     }
@@ -413,7 +424,7 @@
 
       if (state.status === 'generating_image') {
         ctx.fillStyle = '#fde68a';
-        ctx.font = '700 34px "PingFang TC", "Noto Sans TC", system-ui, sans-serif';
+        ctx.font = '800 42px "PingFang TC", "Noto Sans TC", system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText('Gemini is drawing...', cx, cy + 112);
       }
@@ -423,10 +434,10 @@
     function drawTopBar() {
       if (!state.title) return;
       ctx.save();
-      // Clean large title aligned above the center content (Listening pill moved under the avatar)
+      // Crisp 36px title above the center content
       const titleY = SAFE_TOP + 22;
-      ctx.font = '800 32px "PingFang TC", "Noto Sans TC", system-ui, sans-serif';
-      ctx.fillStyle = 'rgba(248, 250, 252, 0.96)';
+      ctx.font = '800 36px "PingFang TC", "Noto Sans TC", system-ui, sans-serif';
+      ctx.fillStyle = 'rgba(248, 250, 252, 0.98)';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
       ctx.fillText(state.title, SAFE_LEFT, titleY, CONTENT_W);
@@ -436,31 +447,31 @@
     function drawSubtitleBar() {
       if (!state.subtitle) return;
       ctx.save();
-      // Large, high-contrast subtitle strip readable from across the room
+      // Clean 32px bold subtitle strip readable from across the room
       const x = SAFE_LEFT;
-      const y = HEIGHT - SAFE_BOTTOM - 72; // 534..604
+      const y = HEIGHT - SAFE_BOTTOM - 74; // 532..604
       const w = 876;                       // clears bottom-right Nest Hub self-view PiP
-      const h = 68;
+      const h = 72;
 
       drawRoundedRect(x, y, w, h, 18);
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.90)';
       ctx.fill();
-      ctx.lineWidth = 1.5;
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.20)';
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
       ctx.stroke();
 
-      ctx.fillStyle = '#f8fafc';
-      ctx.font = '600 30px "PingFang TC", "Noto Sans TC", system-ui, sans-serif';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 32px "PingFang TC", "Noto Sans TC", system-ui, sans-serif';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
       let text = state.subtitle;
-      if (text.length > 32) {
+      if (text.length > 28) {
         const prefixMatch = text.match(/^(Gemini|You):\s*/);
         if (prefixMatch) {
           const rest = text.slice(prefixMatch[0].length);
-          text = prefixMatch[0] + '...' + rest.slice(-(30 - prefixMatch[0].length));
+          text = prefixMatch[0] + '...' + rest.slice(-(26 - prefixMatch[0].length));
         } else {
-          text = '...' + text.slice(-31);
+          text = '...' + text.slice(-27);
         }
       }
       ctx.fillText(text, x + 22, y + h / 2 + 1, w - 44);
@@ -468,33 +479,32 @@
     }
 
     /**
-     * Energetic, clever kid mascot avatar with sleek glasses, expressive hair tuft,
-     * sparkling eyes, natural blinking, hoodie collar, animated talking mouth,
-     * and the Listening/Speaking status pill cleanly underneath (zero overlap!).
+     * Studio-quality Pixar kid talking avatar (boy / girl switchable) with simple
+     * closed/open mouth alternation while speaking, glowing aura ring, and status pill below.
      */
     function drawTalkingAvatar(t) {
       ctx.save();
       const cx = 1106;
       const cy = 248;
-      const r = 86;
+      const r = 90;
       const mood = (state.avatar && state.avatar.mood) || 'happy';
+      const persona = state.avatar && state.avatar.persona === 'girl' ? 'girl' : 'boy';
 
-      // Energetic bounce (stronger while speaking)
       const isSpeaking = state.status === 'speaking' || smoothMouth > 0.05;
-      const bob = Math.sin(t * (isSpeaking ? 5.2 : 2.6)) * (isSpeaking ? 4 : 2.5);
+      const bob = Math.sin(t * (isSpeaking ? 5.2 : 2.4)) * (isSpeaking ? 4 : 2);
       const ay = cy + bob;
 
       // 1. Dynamic glowing aura behind avatar
-      const auraR = r + 16 + smoothMouth * 24;
+      const auraR = r + 18 + (isSpeaking ? 10 + smoothMouth * 16 : 0);
       const auraGrad = ctx.createRadialGradient(cx, ay, r * 0.65, cx, ay, auraR);
-      if (state.status === 'speaking') {
-        auraGrad.addColorStop(0, 'rgba(56, 189, 248, 0.62)');
+      if (isSpeaking) {
+        auraGrad.addColorStop(0, persona === 'girl' ? 'rgba(244, 114, 182, 0.60)' : 'rgba(56, 189, 248, 0.65)');
         auraGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
       } else if (state.status === 'generating_image' || mood === 'thinking') {
-        auraGrad.addColorStop(0, 'rgba(251, 191, 36, 0.55)');
+        auraGrad.addColorStop(0, 'rgba(251, 191, 36, 0.58)');
         auraGrad.addColorStop(1, 'rgba(251, 191, 36, 0)');
       } else {
-        auraGrad.addColorStop(0, 'rgba(129, 140, 248, 0.42)');
+        auraGrad.addColorStop(0, 'rgba(129, 140, 248, 0.40)');
         auraGrad.addColorStop(1, 'rgba(129, 140, 248, 0)');
       }
       ctx.fillStyle = auraGrad;
@@ -502,257 +512,38 @@
       ctx.arc(cx, ay, auraR, 0, Math.PI * 2);
       ctx.fill();
 
-      // 2. Circular sky-tech badge background (clipped)
+      // 2. Choose closed vs open-mouth sprite (natural talking alternation when speaking)
+      const mouthOpen = isSpeaking && (smoothMouth > 0.16 || Math.sin(t * 14) > 0.15);
+      const spriteKey = persona + '_' + (mouthOpen ? 'open' : 'closed');
+      const sprite = spriteImgs[spriteKey] || spriteImgs[persona + '_closed'];
+
       ctx.save();
       ctx.beginPath();
       ctx.arc(cx, ay, r, 0, Math.PI * 2);
-      const bgGrad = ctx.createLinearGradient(cx - r, ay - r, cx + r, ay + r);
-      bgGrad.addColorStop(0, '#0ea5e9');
-      bgGrad.addColorStop(0.5, '#6366f1');
-      bgGrad.addColorStop(1, '#7c3aed');
-      ctx.fillStyle = bgGrad;
-      ctx.fill();
       ctx.clip();
-
-      // Subtle star sparkles in badge bg
-      ctx.fillStyle = 'rgba(255,255,255,0.22)';
-      for (const [sx, sy, sr] of [[-58, -48, 4], [60, -34, 3], [-64, 18, 2.5], [56, 26, 3.5]]) {
-        ctx.beginPath();
-        ctx.arc(cx + sx, ay + sy, sr + Math.sin(t * 3 + sx) * 0.8, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // 3. Kid's hoodie shoulders & bright collar
-      ctx.fillStyle = '#0f172a';
-      ctx.beginPath();
-      ctx.ellipse(cx, ay + 88, 66, 36, 0, Math.PI, Math.PI * 2);
-      ctx.fill();
-      // Cyan hoodie trim + tiny golden star pin
-      ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.arc(cx, ay + 62, 24, 0.25, Math.PI - 0.25);
-      ctx.stroke();
-
-      // Neck
-      ctx.fillStyle = '#f5cfa0';
-      drawRoundedRect(cx - 12, ay + 42, 24, 24, 8);
-      ctx.fill();
-
-      // 4. Ears
-      ctx.fillStyle = '#fde0bd';
-      ctx.beginPath();
-      ctx.ellipse(cx - 52, ay + 6, 11, 15, -0.15, 0, Math.PI * 2);
-      ctx.ellipse(cx + 52, ay + 6, 11, 15, 0.15, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#f5bfa0';
-      ctx.beginPath();
-      ctx.arc(cx - 51, ay + 7, 5, 0, Math.PI * 2);
-      ctx.arc(cx + 51, ay + 7, 5, 0, Math.PI * 2);
-      ctx.fill();
-
-      // 5. Face shape (soft warm skin with subtle shading)
-      const faceGrad = ctx.createRadialGradient(cx - 10, ay - 12, 10, cx, ay + 4, 58);
-      faceGrad.addColorStop(0, '#fff2df');
-      faceGrad.addColorStop(1, '#fbd5ab');
-      ctx.fillStyle = faceGrad;
-      ctx.beginPath();
-      ctx.ellipse(cx, ay + 4, 52, 54, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // 6. Energetic messy-smart hair + bangs + lively ahoge (hair tuft)
-      ctx.fillStyle = '#1e1b4b';
-      // Main hair dome
-      ctx.beginPath();
-      ctx.arc(cx, ay - 6, 56, Math.PI * 0.96, Math.PI * 2.04);
-      ctx.fill();
-      // Side locks framing face
-      ctx.beginPath();
-      ctx.moveTo(cx - 55, ay - 8);
-      ctx.quadraticCurveTo(cx - 56, ay + 12, cx - 44, ay + 18);
-      ctx.lineTo(cx - 46, ay - 14);
-      ctx.closePath();
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(cx + 55, ay - 8);
-      ctx.quadraticCurveTo(cx + 56, ay + 12, cx + 44, ay + 18);
-      ctx.lineTo(cx + 46, ay - 14);
-      ctx.closePath();
-      ctx.fill();
-      // Swept dynamic bangs
-      ctx.beginPath();
-      ctx.moveTo(cx - 50, ay - 16);
-      ctx.quadraticCurveTo(cx - 28, ay - 4, cx - 16, ay - 22);
-      ctx.quadraticCurveTo(cx - 4, ay - 2, cx + 10, ay - 24);
-      ctx.quadraticCurveTo(cx + 26, ay - 4, cx + 48, ay - 18);
-      ctx.lineTo(cx + 48, ay - 44);
-      ctx.lineTo(cx - 48, ay - 44);
-      ctx.closePath();
-      ctx.fill();
-
-      // Soft indigo hair sheen highlight
-      ctx.strokeStyle = 'rgba(129, 140, 248, 0.55)';
-      ctx.lineWidth = 4;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.arc(cx, ay - 10, 42, Math.PI * 1.18, Math.PI * 1.48);
-      ctx.stroke();
-
-      // 7. Expressive eyebrows
-      ctx.strokeStyle = '#1e1b4b';
-      ctx.lineWidth = 3.2;
-      ctx.lineCap = 'round';
-      const browLift = mood === 'surprised' ? -4 : mood === 'excited' ? -3 : 0;
-      ctx.beginPath();
-      ctx.moveTo(cx - 32, ay - 14 + browLift);
-      ctx.quadraticCurveTo(cx - 21, ay - 18 + browLift, cx - 11, ay - 14 + browLift);
-      ctx.moveTo(cx + 11, ay - 14 + browLift);
-      ctx.quadraticCurveTo(cx + 21, ay - 18 + browLift, cx + 32, ay - 14 + browLift);
-      ctx.stroke();
-
-      // 8. Big bright clever eyes (with natural blink)
-      const blinkCycle = t % 3.6;
-      const isBlinking = blinkCycle > 3.46;
-      const eyeY = ay + 2;
-      const eyeOffset = 21;
-
-      if (isBlinking || mood === 'excited') {
-        ctx.strokeStyle = '#1e1b4b';
-        ctx.lineWidth = 3.8;
-        for (const side of [-1, 1]) {
-          ctx.beginPath();
-          ctx.arc(cx + side * eyeOffset, eyeY + 3, 8, Math.PI * 1.12, Math.PI * 1.88);
-          ctx.stroke();
-        }
+      if (sprite && sprite.complete && sprite.naturalWidth > 0) {
+        ctx.drawImage(sprite, cx - r, ay - r, r * 2, r * 2);
       } else {
-        for (const side of [-1, 1]) {
-          const ex = cx + side * eyeOffset;
-          // Eye white
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath();
-          ctx.ellipse(ex, eyeY, 9.5, 10.5, 0, 0, Math.PI * 2);
-          ctx.fill();
-          // Deep bright iris
-          ctx.fillStyle = '#1e3a8a';
-          ctx.beginPath();
-          ctx.arc(ex, eyeY + 1, 7.2, 0, Math.PI * 2);
-          ctx.fill();
-          // Pupil
-          ctx.fillStyle = '#0f172a';
-          ctx.beginPath();
-          ctx.arc(ex, eyeY + 1.5, 3.8, 0, Math.PI * 2);
-          ctx.fill();
-          // Dual lively specular sparkles
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath();
-          ctx.arc(ex - 2.6, eyeY - 2.5, 2.8, 0, Math.PI * 2);
-          ctx.arc(ex + 2.4, eyeY + 3.5, 1.3, 0, Math.PI * 2);
-          ctx.fill();
-        }
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(cx - r, ay - r, r * 2, r * 2);
       }
+      ctx.restore();
 
-      // 9. Smart round glasses (sleek dark-teal frames + subtle lens glint)
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 3.2;
-      for (const side of [-1, 1]) {
-        const gx = cx + side * eyeOffset;
-        ctx.fillStyle = 'rgba(186, 230, 253, 0.16)';
-        ctx.beginPath();
-        ctx.arc(gx, eyeY + 1, 15.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        // Diagonal lens reflection
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(gx - 8, eyeY - 7);
-        ctx.lineTo(gx - 3, eyeY - 11);
-        ctx.stroke();
-        ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 3.2;
-      }
-      // Glasses bridge & side arms
-      ctx.beginPath();
-      ctx.moveTo(cx - 5.5, eyeY + 1);
-      ctx.quadraticCurveTo(cx, eyeY - 2, cx + 5.5, eyeY + 1);
-      ctx.moveTo(cx - 36.5, eyeY);
-      ctx.lineTo(cx - 49, eyeY - 2);
-      ctx.moveTo(cx + 36.5, eyeY);
-      ctx.lineTo(cx + 49, eyeY - 2);
-      ctx.stroke();
-
-      // Cute tiny nose & rosy cheeks
-      ctx.fillStyle = 'rgba(244, 114, 182, 0.34)';
-      ctx.beginPath();
-      ctx.ellipse(cx - 31, ay + 19, 9, 4.5, 0, 0, Math.PI * 2);
-      ctx.ellipse(cx + 31, ay + 19, 9, 4.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // 10. Lively Lip-Sync Mouth (clearly animates whenever speaking!)
-      const mouthY = ay + 27;
-      const animPulse = state.status === 'speaking' ? 0.22 + 0.55 * Math.abs(Math.sin(t * 13.5)) : 0;
-      const openness = Math.min(1, Math.max(smoothMouth, animPulse));
-      if (openness > 0.06) {
-        const mouthW = 12 + openness * 11;
-        const mouthH = 5 + openness * 16;
-        ctx.beginPath();
-        ctx.ellipse(cx, mouthY + 2, mouthW, mouthH, 0, 0, Math.PI * 2);
-        ctx.fillStyle = '#9f1239';
-        ctx.fill();
-        // Upper teeth gleam
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.ellipse(cx, mouthY - mouthH * 0.45 + 2, mouthW * 0.65, Math.min(4, mouthH * 0.3), 0, 0, Math.PI * 2);
-        ctx.fill();
-        // Tongue
-        ctx.beginPath();
-        ctx.ellipse(cx, mouthY + mouthH * 0.45 + 1, mouthW * 0.58, mouthH * 0.42, 0, 0, Math.PI * 2);
-        ctx.fillStyle = '#fb7185';
-        ctx.fill();
-      } else if (mood === 'thinking') {
-        ctx.strokeStyle = '#1e1b4b';
-        ctx.lineWidth = 3.2;
-        ctx.beginPath();
-        ctx.moveTo(cx - 9, mouthY + 2);
-        ctx.quadraticCurveTo(cx, mouthY - 2, cx + 9, mouthY + 1);
-        ctx.stroke();
-      } else if (mood === 'surprised') {
-        ctx.fillStyle = '#9f1239';
-        ctx.beginPath();
-        ctx.arc(cx, mouthY + 3, 7.5, 0, Math.PI * 2);
-        ctx.fill();
-      } else {
-        // Cheerful energetic grin
-        ctx.strokeStyle = '#1e1b4b';
-        ctx.lineWidth = 3.6;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.arc(cx, mouthY - 4, 13, Math.PI * 0.18, Math.PI * 0.82);
-        ctx.stroke();
-      }
-      ctx.restore(); // end circular badge clip
-
-      // Crisp outer ring border
+      // 3. Crisp outer ring border
       ctx.beginPath();
       ctx.arc(cx, ay, r, 0, Math.PI * 2);
       ctx.lineWidth = 4.5;
-      ctx.strokeStyle = isSpeaking ? '#7dd3fc' : 'rgba(255,255,255,0.88)';
+      ctx.strokeStyle = isSpeaking
+        ? persona === 'girl'
+          ? '#f9a8d4'
+          : '#7dd3fc'
+        : 'rgba(255,255,255,0.88)';
       ctx.stroke();
 
-      // Lively bouncy ahoge hair tuft sticking playfully above the badge
-      const tuftSway = Math.sin(t * 4.2) * 4;
-      ctx.strokeStyle = '#1e1b4b';
-      ctx.lineWidth = 6;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(cx + 4, ay - r + 14);
-      ctx.quadraticCurveTo(cx + 16 + tuftSway, ay - r - 18, cx + 32 + tuftSway, ay - r - 6);
-      ctx.stroke();
-
-      // Glowing golden "smart idea" sparkle star when thinking or generating image
+      // 4. Golden sparkle star when thinking / drawing / excited
       if (state.status === 'thinking' || state.status === 'generating_image' || mood === 'excited') {
-        const spX = cx + r - 14;
-        const spY = ay - r + 16;
+        const spX = cx + r - 12;
+        const spY = ay - r + 14;
         const spScale = 1 + Math.sin(t * 7) * 0.18;
         ctx.save();
         ctx.translate(spX, spY);
@@ -770,21 +561,21 @@
         ctx.restore();
       }
 
-      // Status pill ("Listening...", "Gemini speaking", "Gemini is drawing...") cleanly BELOW the avatar
+      // 5. Status pill cleanly BELOW the avatar
       const rawStatus = state.statusDetail || 'Idle';
       const statusLabel =
         state.status === 'generating_image' || /nano banana|generating image/i.test(rawStatus)
           ? 'Gemini is drawing...'
           : rawStatus;
-      ctx.font = '700 22px "PingFang TC", "Noto Sans TC", system-ui, sans-serif';
+      ctx.font = '700 26px "PingFang TC", "Noto Sans TC", system-ui, sans-serif';
       const labelW = ctx.measureText(statusLabel).width;
-      const pillW = Math.min(260, Math.max(170, labelW + 56));
-      const pillH = 42;
+      const pillW = Math.min(290, Math.max(190, labelW + 60));
+      const pillH = 48;
       const pillX = cx - pillW / 2;
-      const pillY = cy + r + 14; // fixed Y cleanly below circle (y = 348..390), above Nest Hub PiP!
+      const pillY = cy + r + 14;
 
-      drawRoundedRect(pillX, pillY, pillW, pillH, 21);
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
+      drawRoundedRect(pillX, pillY, pillW, pillH, 24);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
       ctx.fill();
       ctx.lineWidth = 1.5;
       ctx.strokeStyle = isSpeaking ? 'rgba(56, 189, 248, 0.65)' : 'rgba(255, 255, 255, 0.22)';
@@ -799,7 +590,7 @@
               ? '#fbbf24'
               : '#94a3b8';
       ctx.beginPath();
-      const dotR = isSpeaking ? 6.5 + openness * 2.5 : 6.5 + Math.sin(t * 3) * 1.2;
+      const dotR = isSpeaking ? 7 + smoothMouth * 2.5 : 7 + Math.sin(t * 3) * 1.2;
       ctx.arc(pillX + 22, pillY + pillH / 2, dotR, 0, Math.PI * 2);
       ctx.fillStyle = dotColor;
       ctx.fill();

@@ -2,10 +2,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 export function buildMeetInitScript(): string {
+  const spritesPath = path.resolve('public', 'avatarSprites.js');
+  const spritesCode = fs.existsSync(spritesPath) ? fs.readFileSync(spritesPath, 'utf8') : '';
   const rendererPath = path.resolve('public', 'stageRenderer.js');
   const rendererCode = fs.readFileSync(rendererPath, 'utf8');
 
   return `
+${spritesCode}
 ${rendererCode}
 
 (function initNestLiveMeetBridge() {

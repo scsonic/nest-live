@@ -3,6 +3,7 @@ import { GoogleGenAI, Modality, type LiveServerMessage, type Session } from '@go
 import { config } from '../config.js';
 import { stageToolDeclarations } from './tools.js';
 import { generateImageWithNanoBananaLite } from './imageGen.js';
+import { savePrefs, type AvatarPersona } from '../prefs.js';
 import type { AvatarMood, DrawShape, StageStore } from '../stage/stageState.js';
 
 const SYSTEM_INSTRUCTION = `You are a real-time voice and visual AI assistant running on a Google Nest Hub 2 (connected via a Google Meet call).
@@ -18,6 +19,7 @@ Context:
    - show_text_card: clean large-font text cards (lists, recipes, translations, summaries).
    - generate_image: generate a brand-new JPG/PNG image using Nano Banana Lite and display it in the center stage.
    - set_avatar_mood: update your avatar's facial expression.
+   - switch_persona: switch between the boy avatar+voice ("boy") and girl avatar+voice ("girl"), remembering the user's preference for future calls.
    - clear_stage: clear the center stage.
 
 Conversation style:
@@ -52,8 +54,10 @@ export class GeminiLiveBridge extends EventEmitter {
     this.isClosed = false;
 
     const handleToUse = resumeHandle ?? this.resumptionHandle;
+    const currentPersona = this.stage.getSnapshot().avatar.persona;
+    const voiceName = currentPersona === 'girl' ? config.geminiVoiceGirl : config.geminiVoiceBoy;
     console.log(
-      `[GeminiLive] Connecting to ${config.geminiLiveModel}${handleToUse ? ' (resuming session)' : ''}...`,
+      `[GeminiLive] Connecting to ${config.geminiLiveModel} (persona=${currentPersona}, voice=${voiceName})${handleToUse ? ' (resuming session)' : ''}...`,
     );
     this.stage.setStatus('thinking', 'Connecting...');
 
@@ -65,7 +69,7 @@ export class GeminiLiveBridge extends EventEmitter {
           speechConfig: {
             voiceConfig: {
               prebuiltVoiceConfig: {
-                voiceName: config.geminiVoice,
+                voiceName,
               },
             },
           },
@@ -332,6 +336,30 @@ export class GeminiLiveBridge extends EventEmitter {
           const mood = (args.mood as AvatarMood) ?? 'happy';
           this.stage.setAvatarMood(mood);
           functionResponses.push({ id: call.id, name, response: { ok: true, mood } });
+        } else if (name === 'switch_persona') {
+          const persona: AvatarPersona = args.persona === 'girl' ? 'girl' : 'boy';
+          const prevPersona = this.stage.getSnapshot().avatar.persona;
+          const nextVoice = persona === 'girl' ? config.geminiVoiceGirl : config.geminiVoiceBoy;
+          this.stage.setAvatarPersona(persona);
+          savePrefs({ persona });
+          functionResponses.push({
+            id: call.id,
+            name,
+            response: { ok: true, persona, voice: nextVoice },
+          });
+
+          // If persona actually changed, reconnect Gemini Live cleanly with the new voice!
+          if (persona !== prevPersona) {
+            setTimeout(() => {
+              void (async () => {
+                this.disconnect();
+                await this.connect();
+                this.sendTextPrompt(
+                  `You just switched to the ${persona} avatar and ${nextVoice} voice as requested. Give a super short, cheerful 1-sentence greeting in the same language the user was speaking.`,
+                );
+              })().catch((err) => console.error('[GeminiLive] Voice switch reconnect failed:', err));
+            }, 350);
+          }
         } else if (name === 'clear_stage') {
           this.stage.clearStage();
           functionResponses.push({ id: call.id, name, response: { ok: true } });

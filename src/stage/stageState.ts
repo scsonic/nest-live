@@ -1,7 +1,9 @@
 import { EventEmitter } from 'node:events';
+import { loadPrefs, type AvatarPersona } from '../prefs.js';
 
 export type StageStatus = 'idle' | 'listening' | 'speaking' | 'thinking' | 'generating_image';
 export type AvatarMood = 'happy' | 'neutral' | 'thinking' | 'surprised' | 'excited';
+export type { AvatarPersona };
 
 export interface DrawShape {
   type: 'circle' | 'rect' | 'line' | 'triangle' | 'text' | 'star';
@@ -47,6 +49,7 @@ export interface StageSnapshot {
   avatar: {
     name: string;
     mood: AvatarMood;
+    persona: AvatarPersona;
   };
   updatedAt: number;
 }
@@ -68,6 +71,7 @@ export class StageStore extends EventEmitter {
     avatar: {
       name: 'Gemini',
       mood: 'happy',
+      persona: loadPrefs().persona,
     },
     updatedAt: Date.now(),
   };
@@ -101,6 +105,12 @@ export class StageStore extends EventEmitter {
   setAvatarMood(mood: AvatarMood): void {
     this.commit({
       avatar: { ...this.state.avatar, mood },
+    });
+  }
+
+  setAvatarPersona(persona: AvatarPersona): void {
+    this.commit({
+      avatar: { ...this.state.avatar, persona },
     });
   }
 
